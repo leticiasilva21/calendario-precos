@@ -58,6 +58,18 @@ td input.pct{width:72px;text-align:right}
 .modal{position:fixed;inset:0;background:rgba(22,41,79,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .modal .box{background:#fff;border-radius:12px;padding:18px;max-width:560px;width:100%;max-height:85vh;overflow:auto}
 .ok{color:var(--ok)}
+.rev{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px;display:grid;gap:14px}
+.rev h3{margin:0;font-size:1.05rem}
+.rev .sub{color:var(--mute);font-size:.82rem}
+.rev .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.rev .graf{position:relative}
+.rev .graf svg{display:block;width:100%;height:auto}
+.rev .leg{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--mute)}
+.rev .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.rev .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(22,41,79,.15);border-radius:8px;padding:6px 10px;font-size:.78rem;white-space:nowrap;z-index:3}
+.rev td.neg{color:var(--bad)} .rev td.pos{color:var(--ok)}
+.seg{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:140px;background:var(--line)}
+.seg i{display:block;height:100%}
 @media (max-width:640px){.wrap{padding:12px}.nm{max-width:180px}}
 </style>
 </head>
@@ -181,11 +193,93 @@ function telaGeral() {
     <td class="n">${r.vend} / ${r.cap}</td>
     <td class="n">${r.livres}</td><td class="n">${r.parciais}</td><td class="n">${r.sem_vaga}</td>
     <td class="n">${brl(r.pacote_medio)}</td></tr>`).join("");
-  $("#corpo").innerHTML = `<p class="mute small">Pacote de ${d.noites} noites: entrada ${fmtD(d.from)}, saída ${fmtD(d.saida)}. Clique numa região para ver os imóveis e aplicar desconto.</p>
+  $("#corpo").innerHTML = `<div id="rev-ritmo" class="rev"><p class="mute">Carregando ritmo do Réveillon…</p></div><p class="mute small">Pacote de ${d.noites} noites: entrada ${fmtD(d.from)}, saída ${fmtD(d.saida)}. Clique numa região para ver os imóveis e aplicar desconto.</p>
     <div class="tbl"><table><thead><tr><th>Região</th><th class="n">Ocupação</th><th class="n">Noites vend. / cap.</th>
     <th class="n" title="livres nas noites todas do pacote">Livres</th><th class="n">Parciais</th><th class="n" title="nenhuma noite livre: vendido ou bloqueado">Sem vaga</th><th class="n">Pacote médio</th></tr></thead>
     <tbody>${linhas}</tbody></table></div>`;
   document.querySelectorAll("[data-r]").forEach((tr) => (tr.onclick = () => { S.region = tr.dataset.r; $("#f-reg").value = S.region; carregar(); }));
+  ritmoReveillon();
+}
+
+/* ---------- ritmo do Réveillon (02/12/2026) ---------- */
+const COR = { res: "#16294F", prop: "#8a6fc7", bloq: "#9aa1ae", livre: "#cfe7d8", venda: "#16294F", canc: "#B3261E" };
+const mil = (v) => v == null ? "—" : Math.abs(v) >= 1e6 ? "R$ " + (v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " mi" : "R$ " + Math.round(v / 1e3).toLocaleString("pt-BR") + " mil";
+async function ritmoReveillon() {
+  const el = $("#rev-ritmo"); if (!el) return;
+  let R;
+  try { R = await api("reveillon_ritmo"); } catch (e) { el.innerHTML = `<p class="msg">Não consegui carregar o ritmo do Réveillon: ${esc(e.message)}</p>`; return; }
+  if (!$("#rev-ritmo")) return;
+  const ritmo = R.ritmo || [], st = R.status || [], est = Object.fromEntries((R.estoque || []).map((e) => [e.d, e.valor]));
+  const ult7 = ritmo.filter((r) => r.d < R.hoje).slice(-7), hojeR = ritmo.find((r) => r.d === R.hoje) || {};
+  const soma = (arr, k) => arr.reduce((a, r) => a + Number(r[k] || 0), 0);
+  const m7v = soma(ult7, "valor") / Math.max(1, ult7.length), m7c = soma(ult7, "cancel_valor") / Math.max(1, ult7.length);
+  const m7n = soma(ult7, "noites") / Math.max(1, ult7.length), m7cn = soma(ult7, "cancel_noites") / Math.max(1, ult7.length);
+  const estTot = Object.values(est).reduce((a, v) => a + Number(v || 0), 0);
+  const n31 = st.find((x) => x.d === "2026-12-31") || {};
+  const cards = `<div class="cards" style="margin:0">
+    <div class="card"><div class="k">Vendido para o Réveillon</div><div class="v">${mil(R.vendido_total)}</div><div class="s">${R.reservas_ativas} reservas ativas · valor das noites 28/12–01/01</div></div>
+    <div class="card"><div class="k">Vendas por dia (últimos 7)</div><div class="v">${mil(m7v)}</div><div class="s">${m7n.toFixed(1).replace(".", ",")} unidade-noites/dia · hoje ${mil(hojeR.valor)}</div></div>
+    <div class="card"><div class="k">Cancelamentos por dia (últimos 7)</div><div class="v" style="color:var(--bad)">${mil(m7c)}</div><div class="s">${m7cn.toFixed(1).replace(".", ",")} unidade-noites/dia · hoje ${mil(hojeR.cancel_valor)}</div></div>
+    <div class="card"><div class="k">Saldo por dia (últimos 7)</div><div class="v" style="color:${m7v - m7c >= 0 ? "var(--ok)" : "var(--bad)"}">${mil(m7v - m7c)}</div><div class="s">vendas − cancelamentos</div></div>
+    <div class="card"><div class="k">Estoque livre (valor)</div><div class="v">${mil(estTot)}</div><div class="s">${n31.livres ?? "—"} unidades livres em 31/12 · preço no ar</div></div>
+  </div>`;
+  const linhasSt = st.map((x) => {
+    const occ = x.total ? (x.reservadas + x.proprietario) / x.total : 0;
+    const w = (v) => (100 * v / x.total).toFixed(1) + "%";
+    return `<tr><td>${fmtD(x.d)}</td><td class="n">${x.total}</td><td class="n">${x.reservadas}</td><td class="n">${x.proprietario}</td><td class="n">${x.bloqueadas}</td><td class="n"><b>${x.livres}</b></td>
+      <td class="n">${pctf(occ)}</td><td><div class="seg" title="reservadas ${x.reservadas} · proprietário ${x.proprietario} · bloqueadas ${x.bloqueadas} · livres ${x.livres}"><i style="width:${w(x.reservadas)};background:${COR.res}"></i><i style="width:${w(x.proprietario)};background:${COR.prop}"></i><i style="width:${w(x.bloqueadas)};background:${COR.bloq}"></i><i style="width:${w(x.livres)};background:${COR.livre}"></i></div></td>
+      <td class="n">${brl(est[x.d])}</td></tr>`;
+  }).join("");
+  const ult30 = ritmo.slice(-30);
+  const linhasDia = ult30.slice().reverse().map((r) => {
+    const liq = Number(r.valor) - Number(r.cancel_valor);
+    return `<tr><td>${fmtD(r.d)}${r.d === R.hoje ? " <span class='tag'>hoje</span>" : ""}</td><td class="n">${r.reservas}</td><td class="n">${r.noites}</td><td class="n">${brl(r.valor)}</td>
+      <td class="n">${r.cancel}</td><td class="n">${r.cancel_noites}</td><td class="n neg">${r.cancel_valor ? "−" + brl(r.cancel_valor) : "—"}</td>
+      <td class="n ${liq >= 0 ? "pos" : "neg"}"><b>${liq >= 0 ? "" : "−"}${brl(Math.abs(liq))}</b></td></tr>`;
+  }).join("");
+  el.innerHTML = `<div><h3>Ritmo do Réveillon</h3><div class="sub">Noites de 28/12 a 01/01 · atualizado agora a partir das reservas sincronizadas da Stays</div></div>
+    ${cards}
+    <div class="duo">
+      <div><b>Vendas × cancelamentos por dia (últimos 30 dias)</b>
+        <div class="leg"><span><i style="background:${COR.venda}"></i>Vendido no dia</span><span><i style="background:${COR.canc}"></i>Cancelado no dia</span></div>
+        <div class="graf" id="rev-graf"></div></div>
+      <div><b>Unidades por noite</b>
+        <div class="leg"><span><i style="background:${COR.res}"></i>Reservadas</span><span><i style="background:${COR.prop}"></i>Proprietário</span><span><i style="background:${COR.bloq}"></i>Bloqueadas</span><span><i style="background:${COR.livre}"></i>Livres</span></div>
+        <div class="tbl"><table><thead><tr><th>Noite</th><th class="n">Unidades</th><th class="n">Reservadas</th><th class="n">Proprietário</th><th class="n">Bloqueadas</th><th class="n">Livres</th><th class="n">Ocupação</th><th></th><th class="n">Estoque (valor)</th></tr></thead><tbody>${linhasSt}</tbody></table></div></div>
+    </div>
+    <details><summary class="mute">Dia a dia (últimos 30 dias)</summary>
+      <div class="tbl" style="margin-top:8px;max-height:420px"><table><thead><tr><th>Dia</th><th class="n">Reservas</th><th class="n">Unid.-noites</th><th class="n">Valor vendido</th><th class="n">Cancel.</th><th class="n">Unid.-noites</th><th class="n">Valor cancelado</th><th class="n">Saldo</th></tr></thead><tbody>${linhasDia}</tbody></table></div></details>
+    <details><summary class="mute small">Como os números são contados</summary><p class="small mute">Valor = valor da hospedagem (sem limpeza) proporcional às noites de 28/12 a 01/01 de cada reserva. Vendido no dia conta as reservas criadas naquele dia, mesmo as que cancelaram depois; cancelado no dia usa a data da última alteração da reserva na Stays. Unidades = unidades físicas com contrato (sem margens de manobra e sem anúncios duplicados). Proprietário = reserva do proprietário ou bloqueio classificado como uso do proprietário. Bloqueadas = demais bloqueios e manutenções. Estoque = unidades livres × diária da estadia de 5 noites no preço que está no ar.</p></details>`;
+  graficoRitmo(ult30, R.hoje);
+}
+function graficoRitmo(rows, hojeD) {
+  const box = $("#rev-graf"); if (!box || !rows.length) return;
+  const W = Math.max(300, box.clientWidth || 520), H = 220, m = { t: 10, r: 8, b: 24, l: 62 };
+  const max = Math.max(1, ...rows.map((r) => Math.max(Number(r.valor), Number(r.cancel_valor))));
+  const passo = [10e3, 20e3, 25e3, 50e3, 100e3, 200e3, 250e3, 500e3].find((p) => max / p <= 4) || 1e6;
+  const topo = Math.ceil(max / passo) * passo;
+  const y = (v) => m.t + (H - m.t - m.b) * (1 - v / topo);
+  const bw = (W - m.l - m.r) / rows.length, gw = Math.max(2, bw * 0.38);
+  let g = "";
+  for (let v = 0; v <= topo; v += passo) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#E3E6EC"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#5f6676">${mil(v)}</text>`;
+  rows.forEach((r, i) => {
+    const x0 = m.l + i * bw + bw * 0.1;
+    g += `<rect x="${x0}" y="${y(r.valor)}" width="${gw}" height="${y(0) - y(r.valor)}" fill="${COR.venda}" rx="1.5"/>`;
+    g += `<rect x="${x0 + gw + 1}" y="${y(r.cancel_valor)}" width="${gw}" height="${y(0) - y(r.cancel_valor)}" fill="${COR.canc}" rx="1.5"/>`;
+    g += `<rect class="hit" data-i="${i}" x="${m.l + i * bw}" y="${m.t}" width="${bw}" height="${H - m.t - m.b}" fill="transparent"/>`;
+    if (i % Math.ceil(rows.length / Math.max(3, Math.floor((W - m.l) / 52))) === 0) g += `<text x="${m.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#5f6676">${fmtD(r.d)}</text>`;
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor vendido e cancelado por dia para o Réveillon">${g}</svg><div class="tip" hidden></div>`;
+  const tip = box.querySelector(".tip");
+  box.querySelectorAll(".hit").forEach((h) => {
+    h.onmousemove = (ev) => {
+      const r = rows[Number(h.dataset.i)], b = box.getBoundingClientRect();
+      tip.hidden = false;
+      tip.innerHTML = `<b>${fmtD(r.d)}${r.d === hojeD ? " (hoje)" : ""}</b><br>Vendido ${brl(r.valor)} · ${r.reservas} reservas<br>Cancelado ${brl(r.cancel_valor)} · ${r.cancel} reservas<br>Saldo ${brl(Number(r.valor) - Number(r.cancel_valor))}`;
+      tip.style.left = Math.min(ev.clientX - b.left + 12, b.width - 200) + "px"; tip.style.top = Math.max(0, ev.clientY - b.top - 70) + "px";
+    };
+    h.onmouseleave = () => (tip.hidden = true);
+  });
 }
 
 function telaRegiao() {
