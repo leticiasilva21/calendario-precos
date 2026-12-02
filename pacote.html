@@ -319,7 +319,7 @@ function telaRegiao() {
 function mercCel(im, novo) {
   const m = im.mercado;
   if (!m) return `<td class="n mute" title="sem grupo de mercado no 004">—</td><td></td>`;
-  const tip = `${m.bairro} · ${grupoTxt(m.grupo)}${m.ampliado ? " (ampliado)" : ""}\nP25 ${brl(m.p25)} · P50 ${brl(m.p50)} · P75 ${brl(m.p75)}\n${m.noites_com_preco}/${m.noites} noites com preço · confiança ${confTag(m.confianca)} · ${m.n_min} concorrentes livres no mínimo\nocupação do mercado ${pctf(m.ocupacao)} · estadia buscada ${m.estadia} noites · preço visto em ${m.visto_em ? fmtD(m.visto_em) : "—"}`;
+  const tip = `${m.bairro} · ${grupoTxt(m.grupo)}${m.ampliado ? " (ampliado)" : ""}${m.pelos_clones ? " · grupo tirado de " + m.pelos_clones + " clones" : ""}\nP25 ${brl(m.p25)} · P50 ${brl(m.p50)} · P75 ${brl(m.p75)}\n${m.noites_com_preco}/${m.noites} noites com preço · confiança ${confTag(m.confianca)} · ${m.n_min} concorrentes livres no mínimo\nocupação do mercado ${pctf(m.ocupacao)} · estadia buscada ${m.estadia} noites · preço visto em ${m.visto_em ? fmtD(m.visto_em) : "—"}`;
   const base = novo ?? (im.pacote || null), v = base && m.completo && m.p50 ? base / m.p50 : null;
   return `<td class="n" title="${esc(tip)}">${m.p50 ? brl(m.p50) : "—"}${!m.completo && m.p50 ? `<div class="small mute">${m.noites_com_preco}/${m.noites} noites</div>` : ""}${m.confianca === "baixa" || m.confianca === "sem_dado" ? `<div class="small mute">confiança ${confTag(m.confianca)}</div>` : ""}</td>
     <td class="n ${clsMerc(v)}">${v ? xMerc(v) : ""}</td>`;
@@ -328,14 +328,14 @@ function gruposHtml(r, d) {
   const gs = (r.grupos || []).filter((g) => g.anuncios);
   if (!gs.length) return `<p class="small mute">Sem dados de mercado (004) para os imóveis desta região.</p>`;
   const linhas = gs.map((g) => `<tr><td>${esc(g.bairro)}${g.ampliado ? ' <span class="tag">ampliado</span>' : ""}</td><td>${grupoTxt(g.grupo)}</td>
-    <td class="n">${g.anuncios}</td><td class="n">${g.livres}</td><td class="n">${brl(g.nosso_pacote)}</td>
+    <td class="n">${g.anuncios}</td><td class="n">${g.unidades_livres ?? g.livres}</td><td class="n">${brl(g.nosso_pacote)}</td>
     <td class="n">${g.p50 ? `<b>${brl(g.p50)}</b><div class="small mute">${brl(g.p25)} – ${brl(g.p75)}</div>` : "—"}${!g.completo && g.p50 ? `<div class="small mute">${g.noites_com_preco}/${g.noites} noites</div>` : ""}</td>
     <td class="n ${clsMerc(g.vs_mercado)}"><b>${xMerc(g.vs_mercado)}</b></td>
     <td class="n">${pctf(g.ocupacao)}</td><td>${confTag(g.confianca)}${g.n_min != null ? ` · ${g.n_min} livres` : ""}</td></tr>`).join("");
   return `<h3 style="margin:16px 0 6px">Mercado dos grupos semelhantes (004 · Airbnb)</h3>
-    <div class="tbl" style="margin-bottom:6px"><table><thead><tr><th>Bairro</th><th>Grupo</th><th class="n">Nossos anúncios</th><th class="n">Livres</th><th class="n">Nosso pacote (mediana)</th>
+    <div class="tbl" style="margin-bottom:6px"><table><thead><tr><th>Bairro</th><th>Grupo</th><th class="n">Nossos anúncios</th><th class="n" title="unidades livres nas 5 noites, contando as vagas das margens de manobra e dos grupos de clones">Unidades livres</th><th class="n">Nosso pacote (mediana)</th>
     <th class="n" title="mediana (P50) e faixa do meio (P25 a P75) do mercado">Mercado (P50)<div class="small">P25 – P75</div></th><th class="n">× mercado</th><th class="n">Ocupação do mercado</th><th>Confiança</th></tr></thead><tbody>${linhas}</tbody></table></div>
-    <p class="small mute">Mercado = soma das ${d.noites} diárias do Airbnb buscadas com a mesma estadia do pacote, já convertidas para a escala da Stays (sem limpeza). A conversão do 004 ainda sai em média ~6% acima do real: um × mercado de até ~1,06 equivale a preço de mercado. Confiança baixa = poucos concorrentes livres.</p>`;
+    <p class="small mute">Mercado = soma das ${d.noites} diárias do Airbnb buscadas com a mesma estadia do pacote, já convertidas para a escala da Stays (sem limpeza). A conversão do 004 ainda sai em média ~6% acima do real: um × mercado de até ~1,06 equivale a preço de mercado. Confiança baixa = poucos concorrentes livres. Margens de manobra e pais de clones usam o grupo das unidades que vendem por eles.</p>`;
 }
 const ORD = { livre: 0, parcial: 1, sem_vaga: 2 };
 function linhas() {
