@@ -324,6 +324,20 @@ function mercCel(im, novo) {
   return `<td class="n" title="${esc(tip)}">${m.p50 ? brl(m.p50) : "—"}${!m.completo && m.p50 ? `<div class="small mute">${m.noites_com_preco}/${m.noites} noites</div>` : ""}${m.confianca === "baixa" || m.confianca === "sem_dado" ? `<div class="small mute">confiança ${confTag(m.confianca)}</div>` : ""}</td>
     <td class="n ${clsMerc(v)}">${v ? xMerc(v) : ""}</td>`;
 }
+function compHtml(g) {
+  const c = g.comparaveis;
+  if (!c || !c.anuncios || !c.anuncios.length) return `<tr><td colspan="9" class="small mute" style="padding-left:24px">Sem lista de anúncios da busca de temporada para este grupo.</td></tr>`;
+  const naConta = c.anuncios.filter((a) => !a.fora).length;
+  const linhas = c.anuncios.map((a) => {
+    const url = /^https:\/\//.test(a.url || "") ? a.url : null;
+    return `<tr class="${a.fora ? "off" : ""}"><td class="nm" style="max-width:420px">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(a.titulo || "anúncio")}</a>` : esc(a.titulo || "anúncio")}</td>
+      <td class="n">${brl(a.diaria)}</td><td class="n">${a.km != null ? String(a.km).replace(".", ",") + " km" : "—"}</td>
+      <td>${a.fora ? `<span class="tag vendido">fora da conta${a.motivo ? ": " + esc(a.motivo) : ""}</span>` : ""}</td></tr>`;
+  }).join("");
+  return `<tr><td colspan="9" style="padding:0 10px 8px 24px;background:#fff;white-space:normal;max-width:0"><details><summary class="small" style="cursor:pointer;color:var(--navy)">Ver os ${c.anuncios.length} anúncios comparados (${naConta} na conta)</summary>
+    <div class="small mute" style="margin:6px 0">Busca do Airbnb de ${fmtD(c.de)} a ${fmtD(c.ate)} para ${grupoTxt(g.grupo)}, num raio de ${c.raio_km != null ? String(c.raio_km).replace(".", ",") + " km" : "—"} · mediana ${brl(c.mediana_airbnb)} por noite no preço do Airbnb (com limpeza e taxas) · coletada em ${c.coletado_em ? fmtHora(c.coletado_em) : "—"}. O P50 da tabela acima vem do painel diário de concorrentes, que o 004 ainda não lista um a um.</div>
+    <div class="tbl" style="max-height:320px;max-width:100%"><table><thead><tr><th>Anúncio no Airbnb</th><th class="n">Diária no Airbnb</th><th class="n">Distância</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div></details></td></tr>`;
+}
 function gruposHtml(r, d) {
   const gs = (r.grupos || []).filter((g) => g.anuncios);
   if (!gs.length) return `<p class="small mute">Sem dados de mercado (004) para os imóveis desta região.</p>`;
@@ -331,7 +345,8 @@ function gruposHtml(r, d) {
     <td class="n">${g.anuncios}</td><td class="n">${g.unidades_livres ?? g.livres}</td><td class="n">${brl(g.nosso_pacote)}</td>
     <td class="n">${g.p50 ? `<b>${brl(g.p50)}</b><div class="small mute">${brl(g.p25)} – ${brl(g.p75)}</div>` : "—"}${!g.completo && g.p50 ? `<div class="small mute">${g.noites_com_preco}/${g.noites} noites</div>` : ""}</td>
     <td class="n ${clsMerc(g.vs_mercado)}"><b>${xMerc(g.vs_mercado)}</b></td>
-    <td class="n">${pctf(g.ocupacao)}</td><td>${confTag(g.confianca)}${g.n_min != null ? ` · ${g.n_min} livres` : ""}</td></tr>`).join("");
+    <td class="n">${pctf(g.ocupacao)}</td><td>${confTag(g.confianca)}${g.n_min != null ? ` · ${g.n_min} livres` : ""}</td></tr>
+    ${compHtml(g)}`).join("");
   return `<h3 style="margin:16px 0 6px">Mercado dos grupos semelhantes (004 · Airbnb)</h3>
     <div class="tbl" style="margin-bottom:6px"><table><thead><tr><th>Bairro</th><th>Grupo</th><th class="n">Nossos anúncios</th><th class="n" title="unidades livres nas 5 noites, contando as vagas das margens de manobra e dos grupos de clones">Unidades livres</th><th class="n">Nosso pacote (mediana)</th>
     <th class="n" title="mediana (P50) e faixa do meio (P25 a P75) do mercado">Mercado (P50)<div class="small">P25 – P75</div></th><th class="n">× mercado</th><th class="n">Ocupação do mercado</th><th>Confiança</th></tr></thead><tbody>${linhas}</tbody></table></div>
