@@ -89,6 +89,11 @@ const brl = (v) => v == null ? "—" : "R$ " + Math.round(v).toLocaleString("pt-
 const pctf = (v) => v == null ? "—" : Math.round(v * 100) + "%";
 const fmtD = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
 const fmtHora = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+// mercado 004 (03/12/2026): pacote nosso ÷ mediana do mercado do mesmo grupo (bairro × quartos × hóspedes)
+const xMerc = (v) => v == null ? "—" : v.toFixed(2).replace(".", ",") + "×";
+const clsMerc = (v) => v == null ? "" : v > 1.15 ? "up" : v < 0.85 ? "down" : "";
+const confTag = (c) => ({ alta: "alta", media: "média", baixa: "baixa", sem_dado: "sem dado" }[c] || c || "—");
+const grupoTxt = (g) => { const m = /^(\d+)q-(\d+)h$/.exec(g || ""); return m ? `${m[1]} quarto${m[1] > 1 ? "s" : ""} · ${m[2]} hósp.` : (g || "—"); };
 const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
 const qs = new URLSearchParams(location.search);
@@ -192,10 +197,11 @@ function telaGeral() {
     <td class="n">${pctf(r.ocupacao)}<span class="bar"><i style="width:${Math.min(100, Math.round((r.ocupacao || 0) * 100))}%"></i></span></td>
     <td class="n">${r.vend} / ${r.cap}</td>
     <td class="n">${r.livres}</td><td class="n">${r.parciais}</td><td class="n">${r.sem_vaga}</td>
-    <td class="n">${brl(r.pacote_medio)}</td></tr>`).join("");
-  $("#corpo").innerHTML = `<div id="rev-ritmo" class="rev"><p class="mute">Carregando ritmo do Réveillon…</p></div><p class="mute small">Pacote de ${d.noites} noites: entrada ${fmtD(d.from)}, saída ${fmtD(d.saida)}. Clique numa região para ver os imóveis e aplicar desconto.</p>
+    <td class="n">${brl(r.pacote_medio)}</td>
+    <td class="n ${clsMerc(r.vs_mercado)}" title="${r.com_mercado} imóveis livres com mercado completo">${xMerc(r.vs_mercado)}</td></tr>`).join("");
+  $("#corpo").innerHTML = `<div id="rev-ritmo" class="rev"><p class="mute">Carregando ritmo do Réveillon…</p></div><p class="mute small">Pacote de ${d.noites} noites: entrada ${fmtD(d.from)}, saída ${fmtD(d.saida)}. Clique numa região para ver os imóveis e aplicar desconto. <b>× mercado</b> = nosso pacote ÷ mediana do Airbnb para imóveis do mesmo bairro, quartos e hóspedes (004${d.mercado_sync ? ", lido em " + fmtHora(d.mercado_sync) : ""}); acima de 1,15× em laranja, abaixo de 0,85× em verde.</p>
     <div class="tbl"><table><thead><tr><th>Região</th><th class="n">Ocupação</th><th class="n">Noites vend. / cap.</th>
-    <th class="n" title="livres nas noites todas do pacote">Livres</th><th class="n">Parciais</th><th class="n" title="nenhuma noite livre: vendido ou bloqueado">Sem vaga</th><th class="n">Pacote médio</th></tr></thead>
+    <th class="n" title="livres nas noites todas do pacote">Livres</th><th class="n">Parciais</th><th class="n" title="nenhuma noite livre: vendido ou bloqueado">Sem vaga</th><th class="n">Pacote médio</th><th class="n" title="nosso pacote ÷ mediana do mercado do mesmo bairro, quartos e hóspedes (004, Airbnb)">× mercado</th></tr></thead>
     <tbody>${linhas}</tbody></table></div>`;
   document.querySelectorAll("[data-r]").forEach((tr) => (tr.onclick = () => { S.region = tr.dataset.r; $("#f-reg").value = S.region; carregar(); }));
   ritmoReveillon();
@@ -292,6 +298,7 @@ function telaRegiao() {
       <div class="card"><div class="k">Sem vaga</div><div class="v">${r.sem_vaga}</div><div class="s">nenhuma noite livre (vendido ou bloqueado)</div></div>
       <div class="card"><div class="k">Pacote médio no ar</div><div class="v">${brl(r.pacote_medio)}</div><div class="s">${r.com_pacote} imóveis livres · ${brl(r.pacote_medio ? r.pacote_medio / d.noites : null)}/noite</div></div>
     </div>
+    ${gruposHtml(r, d)}
     <div class="small mute">${r.anuncios} anúncios ativos na região${r.individuais ? `, dos quais ${r.individuais} são o 2º anúncio (individual) de um apê também anunciado pelo prédio — cada um tem preço próprio na Stays` : ""}${r.margens ? `; ${r.margens} margem(ns) de manobra` : ""}. A ocupação conta cada apê uma vez só.</div>
     <div class="acoes">
       <label class="mute" style="font-weight:600">Aplicar a todos os disponíveis <input type="number" id="a-todos" step="1" min="-30" max="50" style="width:72px" placeholder="%"></label>
@@ -301,13 +308,34 @@ function telaRegiao() {
       <button class="prim" id="salvar" disabled>Salvar na base</button>
     </div>
     <div class="tbl"><table><thead><tr><th>Imóvel</th><th>Situação</th><th class="n">Pacote atual</th><th class="n">Desconto / acréscimo</th>
-      <th class="n">Novo pacote</th></tr></thead><tbody id="linhas"></tbody></table></div>
+      <th class="n">Novo pacote</th><th class="n" title="mediana do Airbnb (004) para o mesmo bairro, quartos e hóspedes, mesmas noites e estadia">Mercado (P50)</th><th class="n">× mercado</th></tr></thead><tbody id="linhas"></tbody></table></div>
     <p class="small mute">Pacote = soma das ${d.noites} diárias que estão no ar na Stays (faixa de ${d.noites} noites). Ao salvar, o <b>novo pacote vira a base</b> dessas noites no Calendário de Preços e é gravado na Stays. Imóvel parcialmente vendido: o valor é só das noites livres, na faixa de estadia que elas conseguem vender (ex.: uma noite solta usa o preço de 1 noite). Limite: −30% a +50%.</p>`;
   linhas();
   $("#a-ok").onclick = () => { const v = $("#a-todos").value; if (v === "") return; d.imoveis.filter(editavel).forEach((im) => (S.pct[im.id] = Number(v))); linhas(); };
   $("#a-zero").onclick = () => { S.pct = {}; $("#a-todos").value = ""; linhas(); };
   $("#a-vend").onchange = (e) => { S.todos = e.target.checked; linhas(); };
   $("#salvar").onclick = confirmar;
+}
+function mercCel(im, novo) {
+  const m = im.mercado;
+  if (!m) return `<td class="n mute" title="sem grupo de mercado no 004">—</td><td></td>`;
+  const tip = `${m.bairro} · ${grupoTxt(m.grupo)}${m.ampliado ? " (ampliado)" : ""}\nP25 ${brl(m.p25)} · P50 ${brl(m.p50)} · P75 ${brl(m.p75)}\n${m.noites_com_preco}/${m.noites} noites com preço · confiança ${confTag(m.confianca)} · ${m.n_min} concorrentes livres no mínimo\nocupação do mercado ${pctf(m.ocupacao)} · estadia buscada ${m.estadia} noites · preço visto em ${m.visto_em ? fmtD(m.visto_em) : "—"}`;
+  const base = novo ?? (im.pacote || null), v = base && m.completo && m.p50 ? base / m.p50 : null;
+  return `<td class="n" title="${esc(tip)}">${m.p50 ? brl(m.p50) : "—"}${!m.completo && m.p50 ? `<div class="small mute">${m.noites_com_preco}/${m.noites} noites</div>` : ""}${m.confianca === "baixa" || m.confianca === "sem_dado" ? `<div class="small mute">confiança ${confTag(m.confianca)}</div>` : ""}</td>
+    <td class="n ${clsMerc(v)}">${v ? xMerc(v) : ""}</td>`;
+}
+function gruposHtml(r, d) {
+  const gs = (r.grupos || []).filter((g) => g.anuncios);
+  if (!gs.length) return `<p class="small mute">Sem dados de mercado (004) para os imóveis desta região.</p>`;
+  const linhas = gs.map((g) => `<tr><td>${esc(g.bairro)}${g.ampliado ? ' <span class="tag">ampliado</span>' : ""}</td><td>${grupoTxt(g.grupo)}</td>
+    <td class="n">${g.anuncios}</td><td class="n">${g.livres}</td><td class="n">${brl(g.nosso_pacote)}</td>
+    <td class="n">${g.p50 ? `<b>${brl(g.p50)}</b><div class="small mute">${brl(g.p25)} – ${brl(g.p75)}</div>` : "—"}${!g.completo && g.p50 ? `<div class="small mute">${g.noites_com_preco}/${g.noites} noites</div>` : ""}</td>
+    <td class="n ${clsMerc(g.vs_mercado)}"><b>${xMerc(g.vs_mercado)}</b></td>
+    <td class="n">${pctf(g.ocupacao)}</td><td>${confTag(g.confianca)}${g.n_min != null ? ` · ${g.n_min} livres` : ""}</td></tr>`).join("");
+  return `<h3 style="margin:16px 0 6px">Mercado dos grupos semelhantes (004 · Airbnb)</h3>
+    <div class="tbl" style="margin-bottom:6px"><table><thead><tr><th>Bairro</th><th>Grupo</th><th class="n">Nossos anúncios</th><th class="n">Livres</th><th class="n">Nosso pacote (mediana)</th>
+    <th class="n" title="mediana (P50) e faixa do meio (P25 a P75) do mercado">Mercado (P50)<div class="small">P25 – P75</div></th><th class="n">× mercado</th><th class="n">Ocupação do mercado</th><th>Confiança</th></tr></thead><tbody>${linhas}</tbody></table></div>
+    <p class="small mute">Mercado = soma das ${d.noites} diárias do Airbnb buscadas com a mesma estadia do pacote, já convertidas para a escala da Stays (sem limpeza). A conversão do 004 ainda sai em média ~6% acima do real: um × mercado de até ~1,06 equivale a preço de mercado. Confiança baixa = poucos concorrentes livres.</p>`;
 }
 const ORD = { livre: 0, parcial: 1, sem_vaga: 2 };
 function linhas() {
@@ -327,8 +355,9 @@ function linhas() {
       <td class="n">${!(im.livres > 0) ? "" : im.livres === d.noites ? brl(c.atual)
         : `${c.atual ? brl(c.atual) : ""}<div class="small mute">${c.naoVende.length ? `não vende: mín. ${c.naoVende[0].min} noites` : `${im.livres} noite${im.livres > 1 ? "s" : ""}, não forma o pacote`}</div>`}</td>
       <td class="n">${editavel(im) ? `<input class="pct" type="number" step="1" min="-30" max="50" data-id="${im.id}" value="${p ?? ""}" placeholder="0">%` : ""}</td>
-      <td class="n ${cls}">${tem ? brl(c.novo) : ""}</td></tr>`;
-  }).join("") || `<tr><td colspan="5" class="mute">Nenhum imóvel disponível nessas noites.</td></tr>`;
+      <td class="n ${cls}">${tem ? brl(c.novo) : ""}</td>
+      ${mercCel(im, tem ? c.novo : null)}</tr>`;
+  }).join("") || `<tr><td colspan="7" class="mute">Nenhum imóvel disponível nessas noites.</td></tr>`;
   document.querySelectorAll("input.pct").forEach((i) => (i.oninput = () => { S.pct[i.dataset.id] = i.value === "" ? undefined : Number(i.value); linhas2(i); }));
   resumoSalvar();
 }
@@ -336,6 +365,8 @@ function linhas2(input) { // atualiza só a linha editada, sem perder o foco
   const tr = input.closest("tr"), im = S.dados.imoveis.find((x) => x.id === input.dataset.id), c = novos(im), p = S.pct[im.id];
   const tem = p !== undefined && Number(p) !== 0, cls = tem ? (Number(p) < 0 ? "down" : "up") : "";
   tr.cells[4].className = "n " + cls; tr.cells[4].innerHTML = tem ? brl(c.novo) : "";
+  const tmp = document.createElement("tr"); tmp.innerHTML = mercCel(im, tem ? c.novo : null);
+  tr.cells[6].className = tmp.cells[1].className; tr.cells[6].innerHTML = tmp.cells[1].innerHTML;
   resumoSalvar();
 }
 function mudancas() {
