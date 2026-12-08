@@ -587,8 +587,8 @@ function linhaSite(x) {
     <td class="n"><b>${brl(x.diaria)}</b>${noAr}</td><td class="n">${brl(x.hosp)}</td>
     <td class="n small">${brl(x.limpeza)} + ${brl(x.servico)}${Number(x.outras) ? " + " + brl(x.outras) : ""}</td><td class="n">${brl(x.total)}</td>
     <td class="n" title="${esc(parTxt)}">${x.ref ? brl(x.ref) : "—"}<div class="small mute">${x.pares.length} par${x.pares.length === 1 ? "" : "es"}${x.base && x.base.startsWith("bairro") ? " · bairro" : ""}</div></td>
-    <td class="n ${dcls}">${x.desvio == null ? "—" : (x.desvio > 0 ? "+" : "") + Math.round(x.desvio * 100) + "%"}</td>
-    <td class="n"><input class="pct s-alvo" type="number" min="80" step="1" style="width:88px" value="${tem ? a : ""}" placeholder="${x.ref && x.status !== "ok" ? x.ref : ""}"></td>
+    <td class="n ${dcls}">${x.desvio == null ? "—" : (x.desvio > 0 ? "+" : "") + Math.round(x.desvio * 100) + "%"}${x.status === "abaixo" ? `<div class="small mute" title="abaixo dos pares: só sinalizado. A ~20 dias do Réveillon a prioridade é vender; subir só se o prédio estiver lotado.">só sinaliza</div>` : ""}</td>
+    <td class="n"><input class="pct s-alvo" type="number" min="80" step="1" style="width:88px" value="${tem ? a : ""}" placeholder="${x.ref && x.status === "acima" ? x.ref : ""}"></td>
     <td class="n s-novo">${tem ? `${brl(novoHosp)}<div class="small mute">site ≈ ${brl(novoTot)}</div>` : ""}</td></tr>`;
 }
 function filtradosSite() {
@@ -605,7 +605,7 @@ function desenharSite() {
     <div class="cards">
       <div class="card"><div class="k">Anúncios no site</div><div class="v">${L.length}</div><div class="s">disponíveis ${fmtD(S.from)}–${fmtD(d.datas[d.datas.length - 1])} · só os pais (${L.reduce((a, x) => a + x.clones, 0)} clones seguem)</div></div>
       <div class="card"><div class="k">Acima dos pares</div><div class="v" style="color:var(--orange)">${cont("acima")}</div><div class="s">condomínio: > +10% · bairro: ≥ +30%</div></div>
-      <div class="card"><div class="k">Abaixo dos pares</div><div class="v" style="color:var(--ok)">${cont("abaixo")}</div><div class="s">condomínio: < −10% · bairro: ≤ −20%</div></div>
+      <div class="card"><div class="k">Abaixo dos pares</div><div class="v" style="color:var(--ok)">${cont("abaixo")}</div><div class="s">só sinalizado: perto do Réveillon não sobe (exceto prédio lotado)</div></div>
       <div class="card"><div class="k">No padrão</div><div class="v">${cont("ok")}</div><div class="s">${cont("sem")} sem comparável</div></div>
       <div class="card"><div class="k">Fixados</div><div class="v">${L.filter((x) => x.fixado).length}</div><div class="s">automação não mexe</div></div>
     </div>
@@ -613,7 +613,7 @@ function desenharSite() {
       <label class="mute" style="font-weight:600">Bairro <select id="s-bairro"><option value="">Todos</option>${bairros.map((b) => `<option ${b === SS.filtro.bairro ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></label>
       <label class="mute" style="font-weight:600">Mostrar <select id="s-so">${[["fora", "fora do padrão"], ["acima", "acima"], ["abaixo", "abaixo"], ["ok", "no padrão"], ["fixados", "fixados"], ["todos", "todos"]].map(([v, t]) => `<option value="${v}" ${SS.filtro.so === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <input id="s-busca" placeholder="Buscar prédio ou código" value="${esc(SS.filtro.busca)}" style="width:200px">
-      <button id="s-sug">Preencher com a referência</button><button class="link" id="s-zero">Limpar</button>
+      <button id="s-sug" title="preenche só quem está acima dos pares (redução). Quem está abaixo fica só sinalizado.">Preencher reduções com a referência</button><button class="link" id="s-zero">Limpar</button>
       <span style="margin-left:auto" id="s-tot"></span><button class="prim" id="s-salvar" disabled>Salvar e fixar</button>
     </div>
     <div class="tbl" style="max-height:70vh"><table><thead><tr><th>Anúncio</th><th>Tipologia</th><th title="vista mar, jacuzzi, hidromassagem ou piscina privativa: pode ficar de +20% a +30% (referência +25%). Marque/desmarque para corrigir.">Destaque</th>
@@ -626,7 +626,8 @@ function desenharSite() {
   $("#s-bairro").onchange = (e) => { SS.filtro.bairro = e.target.value; linhasSite(); };
   $("#s-so").onchange = (e) => { SS.filtro.so = e.target.value; linhasSite(); };
   $("#s-busca").oninput = (e) => { SS.filtro.busca = e.target.value; linhasSite(); };
-  $("#s-sug").onclick = () => { for (const x of filtradosSite()) if (x.ref && x.status !== "ok" && x.status !== "sem") SS.alvo[x.sell_id] = x.ref; linhasSite(); };
+  // 08/12/2026: a ~20 dias do Réveillon a meta é vender — o preenchimento só REDUZ (status "acima"); quem está abaixo fica só sinalizado
+  $("#s-sug").onclick = () => { for (const x of filtradosSite()) if (x.ref && x.status === "acima" && x.ref < x.diaria) SS.alvo[x.sell_id] = x.ref; linhasSite(); };
   $("#s-zero").onclick = () => { SS.alvo = {}; linhasSite(); };
   $("#s-salvar").onclick = confirmarSite;
   $("#s-col").onclick = () => coletarSite();
@@ -637,7 +638,8 @@ function linhasSite() {
   const grupos = Object.values(G).sort((a, b) => Math.max(...b.map((x) => Math.abs(x.desvio || 0))) - Math.max(...a.map((x) => Math.abs(x.desvio || 0))));
   $("#s-linhas").innerHTML = grupos.map((g) => {
     const x0 = g[0], fix = g.filter((x) => x.fixado);
-    const cab = `<tr><td colspan="11" style="background:var(--panel);font-weight:800">${esc(x0.condoNome)} <span class="small mute" style="font-weight:600">· ${esc(x0.bairro || "")} · ${x0.condoN} anúncio${x0.condoN > 1 ? "s" : ""} no site${x0.rua ? " · " + esc(x0.rua) + (x0.numero && x0.numero !== "0" ? ", " + esc(x0.numero) : "") : ""}</span>
+    const lv = SS.lista.filter((y) => y.condo === x0.condo).reduce((t, y) => t + (Number(y.livres) || 0), 0);
+    const cab = `<tr><td colspan="11" style="background:var(--panel);font-weight:800">${esc(x0.condoNome)} <span class="small mute" style="font-weight:600">· ${esc(x0.bairro || "")} · ${x0.condoN} anúncio${x0.condoN > 1 ? "s" : ""} no site · <b title="unidades livres nas noites todas do pacote, somando as vagas de margens e grupos de clones">${lv} unidade${lv === 1 ? "" : "s"} livre${lv === 1 ? "" : "s"}</b>${x0.rua ? " · " + esc(x0.rua) + (x0.numero && x0.numero !== "0" ? ", " + esc(x0.numero) : "") : ""}</span>
       ${fix.length ? ` <button class="link small s-lib" data-ids="${fix.map((x) => x.sell_id).join(",")}">liberar ${fix.length} fixado${fix.length > 1 ? "s" : ""}</button>` : ""}</td></tr>`;
     return cab + g.sort((a, b) => a.tip.localeCompare(b.tip) || a.hospedes - b.hospedes || b.diaria - a.diaria).map(linhaSite).join("");
   }).join("") || `<tr><td colspan="11" class="mute">Nenhum anúncio com esse filtro.</td></tr>`;
@@ -655,7 +657,7 @@ function resumoSite() {
   const m = mudSite(), n = SS.dados.run.noites;
   const inval = m.filter((x) => { const p = Number(SS.alvo[x.sell_id]) / x.diaria - 1; return p < -0.6 || p > 2; });
   $("#s-tot").innerHTML = inval.length ? `<span class="msg">${inval.length} valor(es) fora de −60% a +200%</span>`
-    : m.length ? `<span class="small">${m.length} anúncio(s) · ${brl(m.reduce((a, x) => a + x.hosp, 0))} → <b>${brl(m.reduce((a, x) => a + Number(SS.alvo[x.sell_id]) * n, 0))}</b> (hospedagem)</span>` : "";
+    : m.length ? `<span class="small">${m.filter((x) => Number(SS.alvo[x.sell_id]) > x.diaria).length ? `<b class="up">${m.filter((x) => Number(SS.alvo[x.sell_id]) > x.diaria).length} com acréscimo</b> · ` : ""}${m.length} anúncio(s) · ${brl(m.reduce((a, x) => a + x.hosp, 0))} → <b>${brl(m.reduce((a, x) => a + Number(SS.alvo[x.sell_id]) * n, 0))}</b> (hospedagem)</span>` : "";
   $("#s-salvar").disabled = !m.length || inval.length > 0 || SS.salvando;
 }
 function confirmarSite() {
@@ -664,6 +666,7 @@ function confirmarSite() {
   el.innerHTML = `<div class="box"><h3 style="margin-top:0">Salvar e fixar?</h3>
     <p>Noites de ${fmtD(d.datas[0])} a ${fmtD(d.datas[n - 1])} · <b>${m.length}</b> anúncio(s)${m.some((x) => x.clones) ? ` (com ${m.reduce((a, x) => a + x.clones, 0)} clones que seguem o preço)` : ""}.</p>
     <div class="tbl" style="max-height:260px"><table><tbody>${m.map((x) => { const p = Number(SS.alvo[x.sell_id]) / x.diaria - 1; return `<tr><td class="nm">${esc(x.code)} ${esc(tituloLimpo(x.titulo)).slice(0, 40)}</td><td class="n ${p < 0 ? "down" : "up"}">${p > 0 ? "+" : ""}${Math.round(p * 100)}%</td><td class="n">${brl(x.diaria)} → <b>${brl(Number(SS.alvo[x.sell_id]))}</b></td></tr>`; }).join("")}</tbody></table></div>
+    ${m.some((x) => Number(SS.alvo[x.sell_id]) > x.diaria) ? `<p class="msg small"><b>Atenção:</b> ${m.filter((x) => Number(SS.alvo[x.sell_id]) > x.diaria).length} anúncio(s) com <b>acréscimo</b>. Perto do Réveillon a prioridade é vender — confirme que o prédio está lotado.</p>` : ""}
     <p class="small mute">Lê o preço no ar na Stays agora, grava a nova diária nas ${n} noites (todas as faixas de estadia na mesma proporção) e fixa essas noites: nada automático mexe nelas até você liberar. Fica no Histórico do Calendário e pode ser desfeito por lá (desfazer também libera).</p>
     <div style="display:flex;gap:10px;justify-content:flex-end"><button id="m-n">Cancelar</button><button class="prim" id="m-s">Salvar e fixar</button></div><div id="m-msg" class="small"></div></div>`;
   document.body.appendChild(el);
