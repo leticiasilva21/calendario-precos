@@ -70,6 +70,9 @@ td input.pct{width:72px;text-align:right}
 .rev td.neg{color:var(--bad)} .rev td.pos{color:var(--ok)}
 .seg{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:140px;background:var(--line)}
 .seg i{display:block;height:100%}
+.abas{display:flex;gap:0;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.abas button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);padding:10px 14px}
+.abas button.on{color:var(--navy);border-bottom-color:var(--orange)}
 @media (max-width:640px){.wrap{padding:12px}.nm{max-width:180px}}
 </style>
 </head>
@@ -98,7 +101,7 @@ const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
 const qs = new URLSearchParams(location.search);
 const S = { user: null, from: qs.get("de") || (hoje() <= "2026-12-28" ? "2026-12-28" : hoje()), noites: Number(qs.get("noites") || 5),
-  region: qs.get("regiao") || "", dados: null, regioes: [], pct: {}, todos: false, salvando: false };
+  region: qs.get("regiao") || "", aba: qs.get("aba") === "site" ? "site" : "regiao", dados: null, regioes: [], pct: {}, todos: false, salvando: false };
 
 async function api(action, body = {}) {
   const { data: { session } } = await sb.auth.getSession();
@@ -164,19 +167,21 @@ function editavel(im) { return im.livres > 0 && novos(im).atual > 0; } // noite 
 /* ---------- telas ---------- */
 function topo() {
   const ops = S.regioes.map((r) => `<option value="${esc(r)}" ${r === S.region ? "selected" : ""}>${esc(r)}</option>`).join("");
-  return `<div class="faixa">
+  return `<div class="abas"><button id="ab-reg" class="${S.aba === "regiao" ? "on" : ""}">Por região</button><button id="ab-site" class="${S.aba === "site" ? "on" : ""}">Site: o que o hóspede vê</button></div><div class="faixa">
     <label>Entrada <input type="date" id="f-de" value="${S.from}" min="${hoje()}"></label>
     <label>Noites <input type="number" id="f-n" value="${S.noites}" min="2" max="14" style="width:64px"></label>
     <span class="mute small" id="f-saida"></span>
-    <label>Região <select id="f-reg"><option value="">Todas as regiões</option>${ops}</select></label>
+    <label id="f-reg-l" ${S.aba === "site" ? "hidden" : ""}>Região <select id="f-reg"><option value="">Todas as regiões</option>${ops}</select></label>
     <button id="f-ir">Atualizar</button>
     <span class="mute small" id="f-sync"></span></div><div class="wrap" id="corpo"><p class="mute">Carregando…</p></div>`;
 }
 function saidaTxt() { const d = new Date(S.from + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + S.noites); return "saída " + fmtD(d.toISOString().slice(0, 10)); }
 
 async function carregar() {
-  const qs2 = new URLSearchParams({ de: S.from, noites: S.noites }); if (S.region) qs2.set("regiao", S.region);
+  const qs2 = new URLSearchParams({ de: S.from, noites: S.noites }); if (S.region && S.aba !== "site") qs2.set("regiao", S.region); if (S.aba === "site") qs2.set("aba", "site");
   history.replaceState(null, "", "?" + qs2);
+  $("#f-reg-l").hidden = S.aba === "site"; $("#ab-reg").className = S.aba === "regiao" ? "on" : ""; $("#ab-site").className = S.aba === "site" ? "on" : "";
+  if (S.aba === "site") { $("#f-saida").textContent = saidaTxt(); $("#f-sync").textContent = ""; return telaSite(); }
   $("#corpo").innerHTML = `<p class="mute">${S.region ? "Lendo preços e vagas direto da Stays (até 15 segundos)…" : "Carregando preços e ocupação…"}</p>`;
   $("#f-saida").textContent = saidaTxt();
   try {
@@ -449,7 +454,7 @@ function confirmar() {
     <p>${esc(S.region)} · noites de ${fmtD(d.from)} a ${fmtD(d.ate)}</p>
     <p><b>${m.length}</b> imóvel(is), <b>${noites}</b> diárias livres. O novo pacote é gravado na Stays agora e passa a ser a base dessas noites no Calendário de Preços.</p>
     <div class="tbl" style="max-height:240px"><table><tbody>${m.map((im) => `<tr><td class="nm">${esc(im.code || im.nome)}</td><td class="n">${S.pct[im.id] > 0 ? "+" : ""}${S.pct[im.id]}%</td><td class="n">${brl(novos(im).atual)} → <b>${brl(novos(im).novo)}</b></td></tr>`).join("")}</tbody></table></div>
-    <p class="small mute">Fica no Histórico do Calendário como ajuste manual (pacote) e pode ser desfeito por lá. A automação mantém esse preço enquanto a ocupação da região não mudar de faixa.</p>
+    <p class="small mute">Fica no Histórico do Calendário como ajuste manual (pacote) e pode ser desfeito por lá. As noites ficam <b>fixadas</b>: a automação e as outras telas não mexem nelas até alguém liberar na aba “Site”.</p>
     <div style="display:flex;gap:10px;justify-content:flex-end"><button id="m-n">Cancelar</button><button class="prim" id="m-s">Salvar</button></div>
     <div id="m-msg" class="small"></div></div>`;
   document.body.appendChild(el);
@@ -466,7 +471,7 @@ async function salvar(el, m) {
     for (const im of lote) { pcts[im.id] = Number(S.pct[im.id]); datas[im.id] = im.noites.filter((x) => Number(x.avail) > 0).map((x) => x.date); }
     $("#m-msg").textContent = `Gravando ${Math.min(i + 8, m.length)} de ${m.length}…`;
     try {
-      const r = await api("apply", { op: "pct", sell_ids: lote.map((x) => x.id), dates: d.datas, pct_manual_por_sell: pcts, datas_por_sell: datas, origem });
+      const r = await api("apply", { op: "pct", sell_ids: lote.map((x) => x.id), dates: d.datas, pct_manual_por_sell: pcts, datas_por_sell: datas, origem, fixar: true });
       tot.ok += r.ok || 0; tot.sem_mudanca += r.sem_mudanca || 0; tot.erro += r.erro || 0; tot.erros.push(...(r.erros || []));
     } catch (e) { tot.erro += lote.length; tot.erros.push(e.message); }
   }
@@ -475,6 +480,211 @@ async function salvar(el, m) {
     ${tot.erros.length ? `<div class="msg">${tot.erros.slice(0, 8).map(esc).join("<br>")}</div>` : ""}`;
   $("#m-n").disabled = false; $("#m-n").textContent = "Fechar";
   $("#m-n").onclick = () => { el.remove(); carregar(); };
+}
+
+/* ---------- aba Site: o que o hóspede vê (08/12/2026) ----------
+   Coleta a busca pública do site (só os "pais"; clones seguem o pai). Compara cada anúncio com o MESMO CONDOMÍNIO
+   (mesmo ponto no mapa, ou mesmo nome de prédio a até 150 m) e a mesma tipologia; sem par no condomínio, com o bairro.
+   Unidade com vista mar / jacuzzi / piscina privativa pode ficar de +20% a +30% (referência: +25%). */
+const PREM_AMEN = { "5b566246e930685fbb5c9996": "vista mar", "667085c7289db083b0c31652": "vista mar", "58931ca0e1875b6163592c7b": "jacuzzi",
+  "5b5661bae930685fbb5c9980": "hidromassagem", "667085c7289db083b0c31631": "hidromassagem", "58931b75e1875b6163592c75": "piscina privativa", "5ef241a74af79610ab2a6189": "piscina privativa" };
+const PREM_RX = /vista\s*(pro\s*|para\s*o\s*|ao\s*)?mar|frente\s*(ao\s*)?mar|jacuzzi|hidro|ofur[oô]|piscina\s*priv/i;
+const PREM_F = 1.25, TOL_COND = 0.10;
+const SS = { dados: null, alvo: {}, prem: {}, filtro: { bairro: "", busca: "", so: "fora" }, coletando: false, salvando: false };
+const med = (v) => { if (!v.length) return null; const s = [...v].sort((a, b) => a - b), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const tituloLimpo = (t) => String(t || "").replace(/\s*(by|por)\s+carpediem.*$/i, "").trim();
+const prefixo = (t) => tituloLimpo(t).split(/\s*(?:#|\s-\s|\||–)/)[0].trim().toLowerCase();
+const STOPW = new Set(["studio", "stúdio", "estúdio", "apto", "apê", "apartamento", "flat", "suíte", "suite", "casa", "loft", "duplex", "o", "a", "the", "no", "na", "em"]);
+function chaveNome(t) { const w = (prefixo(t).match(/[a-zà-ú0-9]+/g) || []).filter((x) => !STOPW.has(x)); return w.length ? w[0] + (w[1] && /^\d+$/.test(w[1]) ? " " + w[1] : "") : ""; }
+function metros(a, b) { const r = Math.PI / 180, dy = (b.lat - a.lat) * r, dx = (b.lng - a.lng) * r * Math.cos(a.lat * r); return 6371000 * Math.hypot(dx, dy); }
+function tipologia(x) { return x.tipo === "Estúdio" || /\b(studio|st[uú]dio|est[uú]dio)\b/i.test(x.titulo) ? "Estúdio" : `${x.quartos || 1} quarto${(x.quartos || 1) > 1 ? "s" : ""}`; }
+function premAuto(x) { const a = [...new Set((x.amen || []).map((i) => PREM_AMEN[i]).filter(Boolean))]; const t = (PREM_RX.exec(x.titulo) || [])[0]; return { sim: !!(a.length || t), por: [...a.map((v) => v + " (Stays)"), ...(t ? ["“" + t + "” no título"] : [])] }; }
+function montarSite() {
+  const its = SS.dados.itens.filter((x) => x.total != null), n = SS.dados.run.noites;
+  for (const x of its) {
+    const fees = Number(x.limpeza || 0) + Number(x.servico || 0) + Number(x.outras || 0);
+    x.hosp = x.total - fees; x.diaria = x.hosp / n; x.tip = tipologia(x); x.pa = premAuto(x);
+    x.chave = chaveNome(x.titulo); x.taxaServ = x.hosp ? Number(x.servico || 0) / x.hosp : 0;
+  }
+  // condomínio: mesmo ponto (≤ 15 m) ou mesmo nome de prédio a até 150 m (união dos pares)
+  const pai = Object.fromEntries(its.map((x) => [x.sell_id, x.sell_id]));
+  const f = (k) => { while (pai[k] !== k) { pai[k] = pai[pai[k]]; k = pai[k]; } return k; };
+  for (let i = 0; i < its.length; i++) for (let j = i + 1; j < its.length; j++) {
+    const a = its[i], b = its[j]; if (a.lat == null || b.lat == null) continue;
+    const d = metros(a, b); if (d <= 15 || (d <= 150 && a.chave && a.chave === b.chave)) pai[f(a.sell_id)] = f(b.sell_id);
+  }
+  const G = {}; for (const x of its) (G[f(x.sell_id)] ??= []).push(x);
+  for (const g of Object.values(G)) {
+    const nomes = {}; for (const x of g) { const p = tituloLimpo(x.titulo).split(/\s*(?:#|\s-\s|\||–)/)[0].trim(); nomes[p] = (nomes[p] || 0) + 1; }
+    const nome = Object.entries(nomes).sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0];
+    for (const x of g) { x.condo = f(x.sell_id); x.condoNome = nome; x.condoN = g.length; }
+  }
+  SS.lista = its; recalcSite();
+}
+const ehPrem = (x) => SS.prem[x.sell_id] ?? x.pa.sim;
+function recalcSite() {
+  const its = SS.lista;
+  const eq = (y) => y.diaria / (ehPrem(y) ? PREM_F : 1);
+  for (const x of its) {
+    const outros = its.filter((y) => y !== x);
+    let pares = outros.filter((y) => y.condo === x.condo && y.tip === x.tip && y.hospedes === x.hospedes), base = "cond";
+    if (!pares.length) { pares = outros.filter((y) => y.condo === x.condo && y.tip === x.tip); base = "cond_h"; }
+    if (!pares.length) { pares = outros.filter((y) => y.bairro === x.bairro && y.tip === x.tip && y.hospedes === x.hospedes); base = "bairro"; }
+    if (!pares.length) { pares = outros.filter((y) => y.bairro === x.bairro && y.tip === x.tip); base = "bairro_h"; }
+    x.pares = pares; x.base = pares.length ? base : null;
+    // referência = mediana do grupo INCLUINDO o próprio anúncio: num par, os dois vão para o meio (não trocam de preço)
+    x.ref = pares.length ? Math.round(med([...pares, x].map(eq)) * (ehPrem(x) ? PREM_F : 1)) : null;
+    x.desvio = x.ref ? x.diaria / x.ref - 1 : null;
+    const cond = base === "cond" || base === "cond_h";
+    x.status = x.desvio == null ? "sem" : cond ? (Math.abs(x.desvio) <= TOL_COND ? "ok" : x.desvio > 0 ? "acima" : "abaixo")
+      : x.desvio >= 0.30 ? "acima" : x.desvio <= -0.20 ? "abaixo" : "ok";
+  }
+}
+const BASE_TXT = { cond: "mesmo condomínio · mesma tipologia e hóspedes", cond_h: "mesmo condomínio · mesma tipologia (hóspedes diferentes)", bairro: "sem par no condomínio → bairro · mesma tipologia e hóspedes", bairro_h: "sem par no condomínio → bairro · mesma tipologia" };
+async function telaSite() {
+  $("#corpo").innerHTML = `<p class="mute">Carregando a última coleta do site…</p>`;
+  try { SS.dados = await api("site_get", { from: S.from, noites: S.noites }); }
+  catch (e) { $("#corpo").innerHTML = `<p class="msg">${esc(e.message)}</p>`; return; }
+  if (!SS.dados.run) {
+    $("#corpo").innerHTML = `<div class="card" style="background:var(--panel)"><b>Ainda não há coleta do site para ${fmtD(S.from)} (${S.noites} noites).</b>
+      <p class="small mute">A coleta abre a busca do site de reservas com essas datas (1 hóspede), lê cada anúncio disponível, o endereço, as amenidades e o total que o hóspede paga, e busca na Stays a limpeza e a taxa de serviço. Leva de 1 a 3 minutos.</p>
+      <button class="prim" id="s-col">Coletar do site agora</button> <span id="s-prog" class="small"></span></div>`;
+    $("#s-col").onclick = coletarSite; if (SS.dados.rodando) coletarSite(SS.dados.rodando.id);
+    return;
+  }
+  SS.alvo = {}; montarSite(); desenharSite();
+}
+async function coletarSite(runId) {
+  if (SS.coletando) return; SS.coletando = true;
+  const b = $("#s-col"); if (b) b.disabled = true;
+  const prog = (t) => { const el = $("#s-prog"); if (el) el.textContent = t; };
+  try {
+    let r = await api("site_coleta", runId ? { run_id: runId } : { from: S.from, noites: S.noites });
+    for (let i = 0; i < 20 && r.run.status === "rodando"; i++) {
+      const ru = r.run; prog(ru.fase === "busca" ? `Lendo a busca do site… ${ru.cursor} anúncios` : ru.fase === "precos" ? `Lendo o preço de cada anúncio… ${ru.com_preco ?? 0} de ${ru.total}` : `Buscando limpeza e taxa de serviço na Stays…`);
+      if (ru.erro) prog(`Tentando de novo (${ru.erro})…`);
+      r = await api("site_coleta", { run_id: ru.id });
+    }
+    if (r.run.status !== "ok") throw new Error(r.run.erro || "A coleta não terminou. Tente de novo.");
+  } catch (e) { SS.coletando = false; prog(""); if (b) b.disabled = false; alert(e.message); return; }
+  SS.coletando = false; telaSite();
+}
+function linhaSite(x) {
+  const n = SS.dados.run.noites, a = SS.alvo[x.sell_id], tem = a != null && a !== "" && Number(a) > 0;
+  const novoHosp = tem ? Number(a) * n : null, novoTot = tem ? Math.round(novoHosp * (1 + x.taxaServ) + Number(x.limpeza || 0) + Number(x.outras || 0)) : null;
+  const dcls = x.status === "acima" ? "up" : x.status === "abaixo" ? "down" : "";
+  const tags = (x.margem ? ` <span class="tag margem" title="margem de manobra: pai de preço">margem</span>` : "") + (x.clones ? ` <span class="tag" title="clones que seguem o preço deste anúncio">+${x.clones} clones</span>` : "")
+    + (x.individual ? ` <span class="tag ind">2º anúncio</span>` : "") + (x.fixado ? ` <span class="tag livre" title="fixado por ${esc(x.fixado.por)} em ${fmtHora(x.fixado.at)} · ${esc(x.fixado.origem)}. Automação e outras telas não mexem.">🔒 fixado</span>` : "");
+  const pr = ehPrem(x), auto = x.pa.sim;
+  const premTit = auto ? "Detectado: " + x.pa.por.join(", ") : "Nenhuma amenidade de destaque encontrada";
+  const noAr = x.no_ar != null && Math.abs(x.no_ar - x.hosp) > 2 ? `<div class="small" title="preço da faixa de ${n} noites no ar agora na Stays (cópia da ferramenta)">no ar agora ${brl(x.no_ar / n)}</div>` : "";
+  const parTxt = x.pares.length ? `${BASE_TXT[x.base]}: ${x.pares.map((y) => `${y.code} ${brl(y.diaria)}${ehPrem(y) ? " ★" : ""}`).join(" · ")}` : "sem anúncio comparável";
+  return `<tr data-id="${x.sell_id}"><td class="nm" style="max-width:340px" title="${esc(x.titulo)}${x.nome && x.nome !== x.titulo ? "\nStays: " + esc(x.nome) : ""}"><b>${esc(x.code)}</b> ${esc(tituloLimpo(x.titulo))}${tags}</td>
+    <td>${esc(x.tip)} · ${x.hospedes}p</td>
+    <td title="${esc(premTit)}"><label class="small"><input type="checkbox" class="s-prem" ${pr ? "checked" : ""}> ${pr ? "★" : ""}${pr !== auto ? " (manual)" : ""}</label></td>
+    <td class="n"><b>${brl(x.diaria)}</b>${noAr}</td><td class="n">${brl(x.hosp)}</td>
+    <td class="n small">${brl(x.limpeza)} + ${brl(x.servico)}${Number(x.outras) ? " + " + brl(x.outras) : ""}</td><td class="n">${brl(x.total)}</td>
+    <td class="n" title="${esc(parTxt)}">${x.ref ? brl(x.ref) : "—"}<div class="small mute">${x.pares.length} par${x.pares.length === 1 ? "" : "es"}${x.base && x.base.startsWith("bairro") ? " · bairro" : ""}</div></td>
+    <td class="n ${dcls}">${x.desvio == null ? "—" : (x.desvio > 0 ? "+" : "") + Math.round(x.desvio * 100) + "%"}</td>
+    <td class="n"><input class="pct s-alvo" type="number" min="80" step="1" style="width:88px" value="${tem ? a : ""}" placeholder="${x.ref && x.status !== "ok" ? x.ref : ""}"></td>
+    <td class="n s-novo">${tem ? `${brl(novoHosp)}<div class="small mute">site ≈ ${brl(novoTot)}</div>` : ""}</td></tr>`;
+}
+function filtradosSite() {
+  const fl = SS.filtro, b = fl.busca.trim().toLowerCase();
+  return SS.lista.filter((x) => (!fl.bairro || x.bairro === fl.bairro) && (!b || (x.titulo + " " + x.code + " " + x.condoNome).toLowerCase().includes(b))
+    && (fl.so === "todos" || (fl.so === "fora" ? x.status === "acima" || x.status === "abaixo" : fl.so === "fixados" ? !!x.fixado : x.status === fl.so)));
+}
+function desenharSite() {
+  const d = SS.dados, n = d.run.noites, L = SS.lista;
+  const bairros = [...new Set(L.map((x) => x.bairro).filter(Boolean))].sort();
+  const cont = (s) => L.filter((x) => x.status === s).length;
+  const semPreco = d.itens.length - L.length;
+  $("#corpo").innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="k">Anúncios no site</div><div class="v">${L.length}</div><div class="s">disponíveis ${fmtD(S.from)}–${fmtD(d.datas[d.datas.length - 1])} · só os pais (${L.reduce((a, x) => a + x.clones, 0)} clones seguem)</div></div>
+      <div class="card"><div class="k">Acima dos pares</div><div class="v" style="color:var(--orange)">${cont("acima")}</div><div class="s">condomínio: > +10% · bairro: ≥ +30%</div></div>
+      <div class="card"><div class="k">Abaixo dos pares</div><div class="v" style="color:var(--ok)">${cont("abaixo")}</div><div class="s">condomínio: < −10% · bairro: ≤ −20%</div></div>
+      <div class="card"><div class="k">No padrão</div><div class="v">${cont("ok")}</div><div class="s">${cont("sem")} sem comparável</div></div>
+      <div class="card"><div class="k">Fixados</div><div class="v">${L.filter((x) => x.fixado).length}</div><div class="s">automação não mexe</div></div>
+    </div>
+    <div class="acoes">
+      <label class="mute" style="font-weight:600">Bairro <select id="s-bairro"><option value="">Todos</option>${bairros.map((b) => `<option ${b === SS.filtro.bairro ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></label>
+      <label class="mute" style="font-weight:600">Mostrar <select id="s-so">${[["fora", "fora do padrão"], ["acima", "acima"], ["abaixo", "abaixo"], ["ok", "no padrão"], ["fixados", "fixados"], ["todos", "todos"]].map(([v, t]) => `<option value="${v}" ${SS.filtro.so === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <input id="s-busca" placeholder="Buscar prédio ou código" value="${esc(SS.filtro.busca)}" style="width:200px">
+      <button id="s-sug">Preencher com a referência</button><button class="link" id="s-zero">Limpar</button>
+      <span style="margin-left:auto" id="s-tot"></span><button class="prim" id="s-salvar" disabled>Salvar e fixar</button>
+    </div>
+    <div class="tbl" style="max-height:70vh"><table><thead><tr><th>Anúncio</th><th>Tipologia</th><th title="vista mar, jacuzzi, hidromassagem ou piscina privativa: pode ficar de +20% a +30% (referência +25%). Marque/desmarque para corrigir.">Destaque</th>
+      <th class="n" title="diária só de hospedagem = (total do site − limpeza − taxa de serviço) ÷ ${n}">Diária</th><th class="n">× ${n} noites</th><th class="n">Limpeza + serviço</th><th class="n" title="total que o hóspede paga no site">Pacote no site</th>
+      <th class="n" title="mediana da diária do grupo (pares + o próprio anúncio; destaque ajustado em 25%). Passe o mouse para ver os pares.">Referência</th><th class="n">Desvio</th><th class="n" title="nova diária só de hospedagem">Nova diária</th><th class="n">Novo × ${n}</th></tr></thead>
+      <tbody id="s-linhas"></tbody></table></div>
+    <p class="small mute">Coleta do site de ${fmtHora(d.run.fim || d.run.inicio)} (1 hóspede)${semPreco ? ` · ${semPreco} anúncio(s) sem preço na coleta` : ""}. <button class="link" id="s-col">Coletar de novo</button> <span id="s-prog" class="small"></span><br>
+    <b>Condomínio</b> = mesmo ponto no mapa da Stays (até 15 m) ou mesmo nome de prédio a até 150 m. Unidades da mesma tipologia e capacidade no mesmo condomínio devem ter a mesma diária (tolerância ±10%); com vista mar, jacuzzi, hidromassagem ou piscina privativa, +20% a +30% (referência +25%). Sem par no condomínio, compara com o bairro. <b>Salvar e fixar</b>: grava a nova diária nas ${n} noites na Stays (o % vale sobre o preço no ar e vira a base) e <b>fixa essas noites</b>: automação, 1 noite, noites órfãs, vínculos e as outras telas não mexem mais nelas até você liberar aqui. Limite −60% a +200%.</p>`;
+  linhasSite();
+  $("#s-bairro").onchange = (e) => { SS.filtro.bairro = e.target.value; linhasSite(); };
+  $("#s-so").onchange = (e) => { SS.filtro.so = e.target.value; linhasSite(); };
+  $("#s-busca").oninput = (e) => { SS.filtro.busca = e.target.value; linhasSite(); };
+  $("#s-sug").onclick = () => { for (const x of filtradosSite()) if (x.ref && x.status !== "ok" && x.status !== "sem") SS.alvo[x.sell_id] = x.ref; linhasSite(); };
+  $("#s-zero").onclick = () => { SS.alvo = {}; linhasSite(); };
+  $("#s-salvar").onclick = confirmarSite;
+  $("#s-col").onclick = () => coletarSite();
+}
+function linhasSite() {
+  const lista = filtradosSite();
+  const G = {}; for (const x of lista) (G[x.condo] ??= []).push(x);
+  const grupos = Object.values(G).sort((a, b) => Math.max(...b.map((x) => Math.abs(x.desvio || 0))) - Math.max(...a.map((x) => Math.abs(x.desvio || 0))));
+  $("#s-linhas").innerHTML = grupos.map((g) => {
+    const x0 = g[0], fix = g.filter((x) => x.fixado);
+    const cab = `<tr><td colspan="11" style="background:var(--panel);font-weight:800">${esc(x0.condoNome)} <span class="small mute" style="font-weight:600">· ${esc(x0.bairro || "")} · ${x0.condoN} anúncio${x0.condoN > 1 ? "s" : ""} no site${x0.rua ? " · " + esc(x0.rua) + (x0.numero && x0.numero !== "0" ? ", " + esc(x0.numero) : "") : ""}</span>
+      ${fix.length ? ` <button class="link small s-lib" data-ids="${fix.map((x) => x.sell_id).join(",")}">liberar ${fix.length} fixado${fix.length > 1 ? "s" : ""}</button>` : ""}</td></tr>`;
+    return cab + g.sort((a, b) => a.tip.localeCompare(b.tip) || a.hospedes - b.hospedes || b.diaria - a.diaria).map(linhaSite).join("");
+  }).join("") || `<tr><td colspan="11" class="mute">Nenhum anúncio com esse filtro.</td></tr>`;
+  document.querySelectorAll(".s-alvo").forEach((i) => (i.oninput = () => { const id = i.closest("tr").dataset.id; SS.alvo[id] = i.value === "" ? undefined : Number(i.value); linhaSite2(i.closest("tr"), id); }));
+  document.querySelectorAll(".s-prem").forEach((c) => (c.onchange = () => { const id = c.closest("tr").dataset.id, x = SS.lista.find((y) => y.sell_id === id); SS.prem[id] = c.checked; if (c.checked === x.pa.sim) delete SS.prem[id]; recalcSite(); linhasSite(); }));
+  document.querySelectorAll(".s-lib").forEach((b) => (b.onclick = () => liberarSite(b.dataset.ids.split(","))));
+  resumoSite();
+}
+function linhaSite2(tr, id) {
+  const x = SS.lista.find((y) => y.sell_id === id), tmp = document.createElement("tbody"); tmp.innerHTML = linhaSite(x);
+  const nova = tmp.firstElementChild; tr.querySelector(".s-novo").innerHTML = nova.querySelector(".s-novo").innerHTML; resumoSite();
+}
+function mudSite() { return SS.lista.filter((x) => SS.alvo[x.sell_id] != null && SS.alvo[x.sell_id] !== "" && Number(SS.alvo[x.sell_id]) > 0 && Math.abs(Number(SS.alvo[x.sell_id]) - x.diaria) >= 1); }
+function resumoSite() {
+  const m = mudSite(), n = SS.dados.run.noites;
+  const inval = m.filter((x) => { const p = Number(SS.alvo[x.sell_id]) / x.diaria - 1; return p < -0.6 || p > 2; });
+  $("#s-tot").innerHTML = inval.length ? `<span class="msg">${inval.length} valor(es) fora de −60% a +200%</span>`
+    : m.length ? `<span class="small">${m.length} anúncio(s) · ${brl(m.reduce((a, x) => a + x.hosp, 0))} → <b>${brl(m.reduce((a, x) => a + Number(SS.alvo[x.sell_id]) * n, 0))}</b> (hospedagem)</span>` : "";
+  $("#s-salvar").disabled = !m.length || inval.length > 0 || SS.salvando;
+}
+function confirmarSite() {
+  const m = mudSite(), d = SS.dados, n = d.run.noites;
+  const el = document.createElement("div"); el.className = "modal";
+  el.innerHTML = `<div class="box"><h3 style="margin-top:0">Salvar e fixar?</h3>
+    <p>Noites de ${fmtD(d.datas[0])} a ${fmtD(d.datas[n - 1])} · <b>${m.length}</b> anúncio(s)${m.some((x) => x.clones) ? ` (com ${m.reduce((a, x) => a + x.clones, 0)} clones que seguem o preço)` : ""}.</p>
+    <div class="tbl" style="max-height:260px"><table><tbody>${m.map((x) => { const p = Number(SS.alvo[x.sell_id]) / x.diaria - 1; return `<tr><td class="nm">${esc(x.code)} ${esc(tituloLimpo(x.titulo)).slice(0, 40)}</td><td class="n ${p < 0 ? "down" : "up"}">${p > 0 ? "+" : ""}${Math.round(p * 100)}%</td><td class="n">${brl(x.diaria)} → <b>${brl(Number(SS.alvo[x.sell_id]))}</b></td></tr>`; }).join("")}</tbody></table></div>
+    <p class="small mute">Lê o preço no ar na Stays agora, grava a nova diária nas ${n} noites (todas as faixas de estadia na mesma proporção) e fixa essas noites: nada automático mexe nelas até você liberar. Fica no Histórico do Calendário e pode ser desfeito por lá (desfazer também libera).</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button id="m-n">Cancelar</button><button class="prim" id="m-s">Salvar e fixar</button></div><div id="m-msg" class="small"></div></div>`;
+  document.body.appendChild(el);
+  $("#m-n").onclick = () => el.remove();
+  $("#m-s").onclick = async () => {
+    SS.salvando = true; $("#m-s").disabled = $("#m-n").disabled = true;
+    const tot = { ok: 0, sem_mudanca: 0, erro: 0, erros: [] };
+    for (let i = 0; i < m.length; i += 6) {
+      const lote = m.slice(i, i + 6); $("#m-msg").textContent = `Gravando ${Math.min(i + 6, m.length)} de ${m.length}…`;
+      try { const r = await api("site_ajustar", { from: S.from, noites: n, alvos: Object.fromEntries(lote.map((x) => [x.sell_id, Number(SS.alvo[x.sell_id])])) });
+        tot.ok += r.ok || 0; tot.sem_mudanca += r.sem_mudanca || 0; tot.erro += r.erro || 0; tot.erros.push(...(r.erros || [])); }
+      catch (e) { tot.erro += lote.length; tot.erros.push(e.message); }
+    }
+    SS.salvando = false;
+    $("#m-msg").innerHTML = `<p class="${tot.erro ? "msg" : "ok"}"><b>${tot.ok}</b> diárias gravadas e fixadas${tot.sem_mudanca ? `, ${tot.sem_mudanca} já estavam no valor` : ""}${tot.erro ? `, <b>${tot.erro} com erro</b>` : ""}.</p>${tot.erros.length ? `<div class="msg">${tot.erros.slice(0, 10).map(esc).join("<br>")}</div>` : ""}
+      <p class="small mute">O site mostra o novo preço em instantes. Clique em “Coletar de novo” para conferir o que o hóspede vê.</p>`;
+    $("#m-n").disabled = false; $("#m-n").textContent = "Fechar"; $("#m-n").onclick = () => { el.remove(); telaSite(); };
+  };
+}
+async function liberarSite(ids) {
+  if (!confirm(`Liberar ${ids.length} anúncio(s)? As noites ${fmtD(SS.dados.datas[0])}–${fmtD(SS.dados.datas[SS.dados.datas.length - 1])} voltam para a automação, que pode mudar o preço a partir da próxima rodada.`)) return;
+  try { const r = await api("fixos_liberar", { sell_ids: ids, dates: SS.dados.datas }); alert(`${r.liberadas} noite(s) liberada(s).`); telaSite(); }
+  catch (e) { alert(e.message); }
 }
 
 /* ---------- início ---------- */
@@ -493,6 +703,7 @@ async function iniciar() {
     S.from = de; S.noites = n; S.region = $("#f-reg").value; carregar();
   };
   $("#f-ir").onclick = ir; $("#f-reg").onchange = ir;
+  $("#ab-reg").onclick = () => { S.aba = "regiao"; carregar(); }; $("#ab-site").onclick = () => { S.aba = "site"; carregar(); };
   carregar();
 }
 iniciar();
