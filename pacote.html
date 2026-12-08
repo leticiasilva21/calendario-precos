@@ -70,6 +70,7 @@ td input.pct{width:72px;text-align:right}
 .rev td.neg{color:var(--bad)} .rev td.pos{color:var(--ok)}
 .seg{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:140px;background:var(--line)}
 .seg i{display:block;height:100%}
+[hidden]{display:none!important}
 .abas{display:flex;gap:0;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .abas button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);padding:10px 14px}
 .abas button.on{color:var(--navy);border-bottom-color:var(--orange)}
@@ -549,7 +550,7 @@ async function telaSite() {
     $("#corpo").innerHTML = `<div class="card" style="background:var(--panel)"><b>Ainda não há coleta do site para ${fmtD(S.from)} (${S.noites} noites).</b>
       <p class="small mute">A coleta abre a busca do site de reservas com essas datas (1 hóspede), lê cada anúncio disponível, o endereço, as amenidades e o total que o hóspede paga, e busca na Stays a limpeza e a taxa de serviço. Leva de 1 a 3 minutos.</p>
       <button class="prim" id="s-col">Coletar do site agora</button> <span id="s-prog" class="small"></span></div>`;
-    $("#s-col").onclick = coletarSite; if (SS.dados.rodando) coletarSite(SS.dados.rodando.id);
+    $("#s-col").onclick = () => coletarSite(); if (SS.dados.rodando) coletarSite(SS.dados.rodando.id);
     return;
   }
   SS.alvo = {}; montarSite(); desenharSite();
