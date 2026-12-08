@@ -182,6 +182,7 @@ async function carregar() {
   const qs2 = new URLSearchParams({ de: S.from, noites: S.noites }); if (S.region && S.aba !== "site") qs2.set("regiao", S.region); if (S.aba === "site") qs2.set("aba", "site");
   history.replaceState(null, "", "?" + qs2);
   $("#f-reg-l").hidden = S.aba === "site"; $("#ab-reg").className = S.aba === "regiao" ? "on" : ""; $("#ab-site").className = S.aba === "site" ? "on" : "";
+  $("#corpo").style.maxWidth = S.aba === "site" ? "none" : "";
   if (S.aba === "site") { $("#f-saida").textContent = saidaTxt(); $("#f-sync").textContent = ""; return telaSite(); }
   $("#corpo").innerHTML = `<p class="mute">${S.region ? "Lendo preços e vagas direto da Stays (até 15 segundos)…" : "Carregando preços e ocupação…"}</p>`;
   $("#f-saida").textContent = saidaTxt();
