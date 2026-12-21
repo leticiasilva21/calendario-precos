@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Réveillon · aprovação de preços · Carpediem</title>
+<link rel="icon" href="icone.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--navy:#16294F;--orange:#F26B2E;--orange-soft:#fde9df;--bg:#fff;--panel:#F5F6F9;--line:#E3E6EC;--ink:#16294F;--mute:#5f6676;
+--bad:#B3261E;--bad-soft:#fbe7e5;--ok:#1d7a46;--ok-soft:#e3f4ea;--warn-soft:#fdf3d9;
+--font:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45}
+.bar-top{background:var(--navy);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bar-top img{height:30px;display:block}
+.bar-top .t{font-weight:700;font-size:1.05rem;border-left:1px solid rgba(255,255,255,.3);padding-left:16px}
+.bar-top a{color:#fff;opacity:.8;font-size:.85rem}
+.user{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:.85rem}
+.user button{border-color:rgba(255,255,255,.5);color:#fff;background:transparent;padding:3px 10px}
+button{font:inherit;font-weight:700;border:1px solid var(--orange);background:var(--bg);color:var(--orange);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--orange-soft)}
+button.prim{background:var(--orange);color:#fff}button.prim:hover{background:#e05d22}
+button[disabled]{opacity:.55;cursor:not-allowed}
+button.link{border:0;background:none;color:var(--navy);text-decoration:underline;padding:0;font-weight:600}
+select,input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.faixa{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.faixa label{display:flex;gap:6px;align-items:center;font-weight:600;color:var(--mute)}
+.wrap{padding:16px;max-width:1200px}
+.mute{color:var(--mute)}.small{font-size:.82rem}.msg{color:var(--bad)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}
+.card .k{font-size:.78rem;color:var(--mute);font-weight:700}
+.card .v{font-size:1.35rem;font-weight:800}
+.card .s{font-size:.78rem;color:var(--mute)}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--panel);font-size:.78rem;color:var(--mute);z-index:1}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.clic{cursor:pointer}tr.clic:hover td{background:var(--panel)}
+tr.off td{color:#9aa1ae}
+td input.pct{width:72px;text-align:right}
+.nm{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--panel);color:var(--mute)}
+.tag.livre{background:var(--ok-soft);color:var(--ok)}.tag.parcial{background:var(--warn-soft);color:#8a6100}
+.tag.ind{background:#f1e9fb;color:#5b2a86}.tag.vendido{background:var(--bad-soft);color:var(--bad)}.tag.margem{background:#e8edf7;color:var(--navy)}
+.down{color:var(--ok);font-weight:700}.up{color:var(--orange);font-weight:700}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;width:60px;display:inline-block;vertical-align:middle;margin-left:6px}
+.bar i{display:block;height:100%;background:var(--navy)}
+.login{display:flex;justify-content:center;padding:60px 16px}
+.login form{display:flex;flex-direction:column;gap:10px;width:320px}
+.login img{height:40px;align-self:flex-start}
+.login label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(22,41,79,.35);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal .box{background:#fff;border-radius:12px;padding:18px;max-width:560px;width:100%;max-height:85vh;overflow:auto}
+.ok{color:var(--ok)}
+.rev{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px;display:grid;gap:14px}
+.rev h3{margin:0;font-size:1.05rem}
+.rev .sub{color:var(--mute);font-size:.82rem}
+.rev .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.rev .graf{position:relative}
+.rev .graf svg{display:block;width:100%;height:auto}
+.rev .leg{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--mute)}
+.rev .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.rev .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 14px rgba(22,41,79,.15);border-radius:8px;padding:6px 10px;font-size:.78rem;white-space:nowrap;z-index:3}
+.rev td.neg{color:var(--bad)} .rev td.pos{color:var(--ok)}
+.seg{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:140px;background:var(--line)}
+.seg i{display:block;height:100%}
+[hidden]{display:none!important}
+.abas{display:flex;gap:0;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.abas button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);padding:10px 14px}
+.abas button.on{color:var(--navy);border-bottom-color:var(--orange)}
+@media (max-width:640px){.wrap{padding:12px}.nm{max-width:180px}}
+.it{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#fff}
+.it.aprovado{border-color:var(--ok);background:#f6fbf8}.it.mantido{opacity:.65}.it.erro{border-color:var(--bad)}
+.it .cab{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.it .cod{font-weight:800}.it .nome{font-weight:700;font-size:1rem}
+.it .linha{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:8px 0}
+.it .kv{display:flex;flex-direction:column}.it .kv b{font-size:1.05rem}.it .kv span{font-size:.75rem;color:var(--mute);font-weight:700}
+.it input.alvo{width:110px;text-align:right;font-weight:800}
+.it table{margin-top:6px}.it td.dest,.it th.dest{background:var(--orange-soft)}
+</style>
+</head>
+<body>
+<div class="bar-top"><img src="logo-branco.png" alt="Carpediem"><span class="t">Réveillon · aprovação de preços</span>
+  <a href="./">Calendário de Preços</a><a href="pacote.html">Pacotes</a><div class="user" id="user"></div></div>
+<div id="app"></div>
+<script>
+const SUPA = "https://ucavfotyciwnqwurzjny.supabase.co";
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVjYXZmb3R5Y2l3bnF3dXJ6am55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5NzUzNjYsImV4cCI6MjA3MzU1MTM2Nn0.nE_W8wZZvJfzlvhP83ge1J0ooS3EcFVSlQYK28eTGU0";
+const FN = SUPA + "/functions/v1/calendario-precos";
+const DOMINIO = /^[^@\s]+@carpediemhomes\.com\.br$/i;
+const sb = supabase.createClient(SUPA, ANON, { auth: { persistSession: true, detectSessionInUrl: true, storageKey: "calendario-precos-auth" } });
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const brl = (v) => v == null ? "—" : "R$ " + Math.round(v).toLocaleString("pt-BR");
+const BK = 0.83; // a Booking vende ~17% abaixo do configurado
+const S = { itens: [], pesos: {}, filtro: "pendente", busca: "", alvo: {} };
+
+async function api(action, body = {}) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { telaLogin(); throw new Error("Sessão expirada."); }
+  const r = await fetch(FN, { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Erro " + r.status);
+  return j;
+}
+function telaLogin(aviso) {
+  $("#user").innerHTML = "";
+  $("#app").innerHTML = `<div class="login"><form id="f"><img src="logo.png" alt="Carpediem Homes">
+    <h2 style="margin:0">Réveillon</h2><span class="mute">Entre com seu e-mail e senha do Calendário de Preços.</span>
+    <label>E-mail<input id="l-email" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="l-senha" type="password" autocomplete="current-password" required></label>
+    <button class="prim" id="l-btn">Entrar</button><span class="msg" id="l-msg">${esc(aviso || "")}</span></form></div>`;
+  $("#f").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $("#l-email").value.trim().toLowerCase();
+    if (!DOMINIO.test(email)) return ($("#l-msg").textContent = "Use seu e-mail @carpediemhomes.com.br.");
+    $("#l-btn").disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email, password: $("#l-senha").value });
+    $("#l-btn").disabled = false;
+    if (error) $("#l-msg").textContent = /invalid/i.test(error.message) ? "E-mail ou senha incorretos." : "Não consegui entrar agora.";
+    else iniciar();
+  };
+}
+
+/* ---------- contas: mesma regra da função (revFaixas) ---------- */
+const NOITES = ["2026-12-26","2026-12-27","2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03","2027-01-04"];
+const BUSCAS = [["2026-12-31","2027-01-02"],["2026-12-30","2027-01-02"],["2026-12-29","2027-01-02"],["2026-12-28","2027-01-02"],["2026-12-30","2027-01-03"],["2026-12-30","2027-01-01"],["2026-12-28","2027-01-04"]];
+const fmtD = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
+function faixa(p, k) { let v = null; for (const [m, x] of p || []) if (m <= k) v = x; return v; }
+function novasFaixas(it, P) {
+  const f = {};
+  for (const [d, v] of [["2026-12-28", it.pre_28], ["2026-12-29", it.pre_29]]) f[d] = [[1, Math.round(v * 1.2)], [2, Math.round(v)]];
+  for (const [d, w] of Object.entries(S.pesos)) { const v = P * w; f[d] = [[1, Math.round(v * 1.35)], [2, Math.round(v * 1.15)], [3, Math.round(v)]]; }
+  return f;
+}
+function total(dias, ci, co) {
+  const i0 = NOITES.indexOf(ci), i1 = co === "2027-01-05" ? NOITES.length : NOITES.indexOf(co), k = i1 - i0;
+  let s = 0;
+  for (let i = i0; i < i1; i++) { const v = faixa(dias[NOITES[i]], k); if (v == null) return null; s += v; }
+  return s;
+}
+function contas(it) {
+  const P = Number(S.alvo[it.sell_id] ?? it.pacote_aplicado ?? it.alvo);
+  const hojeD = Object.fromEntries(NOITES.map((d) => [d, it.dias[d]?.prices]));
+  const nf = novasFaixas(it, P), novoD = { ...hojeD, ...nf };
+  return { P, linhas: BUSCAS.map(([a, b]) => { const n = Math.round((new Date(b) - new Date(a)) / 864e5); return { a, b, n, hoje: total(hojeD, a, b), novo: total(novoD, a, b) }; }) };
+}
+
+/* ---------- tela ---------- */
+function render() {
+  const cont = (st) => S.itens.filter((x) => x.status === st).length;
+  const vis = S.itens.filter((x) => (S.filtro === "todos" || x.status === S.filtro) && (!S.busca || (x.code + " " + x.nome + " " + x.regiao).toLowerCase().includes(S.busca.toLowerCase())));
+  $("#app").innerHTML = `<div class="wrap">
+    <p class="mute" style="max-width:900px;margin-top:0">Pacote de Réveillon <b>30/12 → 02/01 (3 noites)</b> alinhado ao mercado. O valor sugerido é o <b>mercado ÷ 0,83</b>: a Booking vende ~17% abaixo do que colocamos na Stays, então com esse valor o hóspede da Booking paga o preço de mercado.
+    As outras buscas seguem a mesma conta: 31/12 → 02/01 sai mais barato no total, mas mais caro por noite; ficar mais noites sempre soma. Ao aprovar, o preço vai para a Stays na hora e as noites ficam fixadas (a automação não mexe).</p>
+    <div class="cards">
+      <div class="card"><div class="k">Para revisar</div><div class="v">${cont("pendente")}</div></div>
+      <div class="card"><div class="k">Aprovados</div><div class="v ok">${cont("aprovado")}</div></div>
+      <div class="card"><div class="k">Mantidos como estão</div><div class="v">${cont("mantido")}</div></div>
+      <div class="card"><div class="k">Com erro</div><div class="v" style="color:var(--bad)">${cont("erro")}</div></div>
+    </div>
+    <div class="acoes"><label class="mute">Mostrar <select id="f-st">${[["pendente","para revisar"],["aprovado","aprovados"],["mantido","mantidos"],["erro","com erro"],["todos","todos"]].map(([v,t]) => `<option value="${v}" ${S.filtro===v?"selected":""}>${t}</option>`).join("")}</select></label>
+      <input id="f-b" placeholder="Buscar código, nome ou região" value="${esc(S.busca)}" style="min-width:260px"></div>
+    ${vis.map(card).join("") || `<p class="mute">Nada aqui.</p>`}</div>`;
+  $("#f-st").onchange = (e) => { S.filtro = e.target.value; render(); };
+  $("#f-b").oninput = (e) => { S.busca = e.target.value; clearTimeout(S.t); S.t = setTimeout(() => { render(); const i = $("#f-b"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
+  for (const inp of document.querySelectorAll("input.alvo")) inp.onchange = (e) => { S.alvo[e.target.dataset.id] = Math.round(Number(e.target.value)); render(); };
+  for (const b of document.querySelectorAll("button[data-ap]")) b.onclick = () => aprovar(b.dataset.ap, b);
+  for (const b of document.querySelectorAll("button[data-mt]")) b.onclick = () => manter(b.dataset.mt, b);
+}
+function card(it) {
+  const c = contas(it), corte = it.pacote_atual ? c.P / it.pacote_atual - 1 : 0;
+  const st = { pendente: "", aprovado: `<span class="tag livre">aprovado ${it.pacote_aplicado ? brl(it.pacote_aplicado) : ""}${it.por ? " · " + esc(it.por) : ""}</span>`, mantido: `<span class="tag">mantido como está</span>`, erro: `<span class="tag vendido">erro ao aplicar</span>` }[it.status] || "";
+  return `<div class="it ${it.status}">
+    <div class="cab"><span class="cod">${esc(it.code)}</span><span class="nome">${esc(it.nome)}</span><span class="mute small">${esc(it.regiao)}${it.hospedes ? " · " + it.hospedes + " hósp." : ""}</span>${it.fixado ? `<span class="tag margem" title="noites já fixadas por ajuste anterior">fixado</span>` : ""}${st}</div>
+    <div class="small mute">${esc(it.motivo)}</div>
+    <div class="linha">
+      <div class="kv"><span>Pacote hoje (Stays)</span><b>${brl(it.pacote_atual)}</b></div>
+      <div class="kv"><span>Mercado</span><b>${brl(it.mercado)}</b></div>
+      <div class="kv"><span>Novo pacote na Stays</span><input class="alvo" type="number" step="10" min="300" data-id="${it.sell_id}" value="${c.P}"></div>
+      <div class="kv"><span>≈ na Booking</span><b>${brl(c.P * BK)}</b></div>
+      <div class="kv"><span>Mudança</span><b class="${corte < 0 ? "down" : "up"}">${corte > 0 ? "+" : ""}${Math.round(corte * 100)}%</b></div>
+      <div style="margin-left:auto;display:flex;gap:8px">${it.status !== "aprovado" ? `<button class="prim" data-ap="${it.sell_id}">Aprovar e aplicar</button>` : `<button data-ap="${it.sell_id}">Reaplicar com este valor</button>`}${it.status === "pendente" ? `<button data-mt="${it.sell_id}">Manter como está</button>` : ""}</div>
+    </div>
+    <div class="tbl"><table><thead><tr><th>Busca do hóspede</th><th class="n">Noites</th><th class="n">Hoje</th><th class="n">Novo (Stays)</th><th class="n">Novo por noite</th><th class="n">≈ na Booking</th></tr></thead><tbody>
+    ${c.linhas.map((l) => `<tr><td class="${l.a === "2026-12-30" && l.b === "2027-01-02" ? "dest" : ""}">${fmtD(l.a)} → ${fmtD(l.b)}${l.a === "2026-12-30" && l.b === "2027-01-02" ? " <b>(pacote)</b>" : ""}</td><td class="n">${l.n}</td><td class="n">${brl(l.hoje)}</td><td class="n"><b>${brl(l.novo)}</b></td><td class="n">${l.novo ? brl(l.novo / l.n) : "—"}</td><td class="n">${l.novo ? brl(l.novo * BK) : "—"}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+}
+async function aprovar(sid, b) {
+  const it = S.itens.find((x) => x.sell_id === sid), P = contas(it).P;
+  b.disabled = true; b.textContent = "Aplicando na Stays…";
+  try {
+    const r = await api("rev_aprovar", { sell_id: sid, pacote: P });
+    Object.assign(it, { status: r.ok ? "aprovado" : "erro", pacote_aplicado: P });
+    if (!r.ok) alertaErro(r);
+  } catch (e) { it.status = "erro"; b.textContent = e.message; }
+  await recarregar(sid); render();
+}
+function alertaErro(r) { console.warn("erro ao aplicar", r); }
+async function manter(sid, b) {
+  b.disabled = true;
+  try { await api("rev_manter", { sell_id: sid }); S.itens.find((x) => x.sell_id === sid).status = "mantido"; } catch (e) { b.textContent = e.message; }
+  render();
+}
+async function recarregar() { try { const j = await api("rev_lista"); S.itens = j.itens; S.pesos = j.pesos; } catch (_) {} }
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return telaLogin();
+  if (!DOMINIO.test(session.user.email || "")) { await sb.auth.signOut(); return telaLogin("Use seu e-mail @carpediemhomes.com.br."); }
+  $("#user").innerHTML = `<span>${esc(session.user.email)}</span><button id="sair">Sair</button>`;
+  $("#sair").onclick = async () => { await sb.auth.signOut(); telaLogin(); };
+  $("#app").innerHTML = `<div class="wrap mute">Carregando…</div>`;
+  try { const j = await api("rev_lista"); S.itens = j.itens; S.pesos = j.pesos; render(); }
+  catch (e) { $("#app").innerHTML = `<div class="wrap msg">${esc(e.message)}</div>`; }
+}
+iniciar();
+</script>
+</body>
+</html>
