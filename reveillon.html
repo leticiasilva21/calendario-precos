@@ -155,7 +155,8 @@ function contas(it) {
 /* ---------- tela ---------- */
 function render() {
   const cont = (st) => S.itens.filter((x) => x.status === st).length;
-  const vis = S.itens.filter((x) => (S.filtro === "todos" || x.status === S.filtro) && (!S.busca || (x.code + " " + x.nome + " " + x.regiao).toLowerCase().includes(S.busca.toLowerCase())));
+  const longe = (x) => x.status === "aprovado" && x.pacote_aplicado && Math.abs(x.alvo / x.pacote_aplicado - 1) >= 0.03;
+  const vis = S.itens.filter((x) => (S.filtro === "todos" || (S.filtro === "longe" ? longe(x) : x.status === S.filtro)) && (!S.busca || (x.code + " " + x.nome + " " + x.regiao).toLowerCase().includes(S.busca.toLowerCase())));
   $("#app").innerHTML = `<div class="wrap">
     <p class="mute" style="max-width:900px;margin-top:0">Pacote de Réveillon <b>30/12 → 02/01 (3 noites)</b> alinhado ao mercado. O mercado vem dos anúncios do Airbnb com <b>os mesmos quartos e hóspedes</b>, do mais perto para o mais longe (mesmo condomínio → 500 m → 1 km → 2 km, mínimo 3), coletados em 21/12. O valor sugerido é o <b>mercado ÷ 0,83</b>: a Booking vende ~17% abaixo do que colocamos na Stays, então com esse valor o hóspede da Booking paga o preço de mercado.
     As outras buscas seguem a mesma conta: 31/12 → 02/01 (2 noites) sai ~90% do pacote: mais barato no total, mais caro por noite; ficar mais noites sempre soma. Ao aprovar, o preço vai para a Stays na hora e as noites ficam fixadas (a automação não mexe).</p>
@@ -165,7 +166,7 @@ function render() {
       <div class="card"><div class="k">Mantidos como estão</div><div class="v">${cont("mantido")}</div></div>
       <div class="card"><div class="k">Com erro</div><div class="v" style="color:var(--bad)">${cont("erro")}</div></div>
     </div>
-    <div class="acoes"><label class="mute">Mostrar <select id="f-st">${[["pendente","para revisar"],["aprovado","aprovados"],["mantido","mantidos"],["erro","com erro"],["todos","todos"]].map(([v,t]) => `<option value="${v}" ${S.filtro===v?"selected":""}>${t}</option>`).join("")}</select></label>
+    <div class="acoes"><label class="mute">Mostrar <select id="f-st">${[["pendente","para revisar"],["longe","aprovados longe do mercado novo"],["aprovado","aprovados"],["mantido","mantidos"],["erro","com erro"],["todos","todos"]].map(([v,t]) => `<option value="${v}" ${S.filtro===v?"selected":""}>${t}</option>`).join("")}</select></label>
       <input id="f-b" placeholder="Buscar código, nome ou região" value="${esc(S.busca)}" style="min-width:260px"></div>
     ${vis.map(card).join("") || `<p class="mute">Nada aqui.</p>`}</div>`;
   $("#f-st").onchange = (e) => { S.filtro = e.target.value; render(); };
@@ -177,8 +178,9 @@ function render() {
 function card(it) {
   const c = contas(it), corte = it.pacote_atual ? c.P / it.pacote_atual - 1 : 0;
   const st = { pendente: "", aprovado: `<span class="tag livre">aprovado ${it.pacote_aplicado ? brl(it.pacote_aplicado) : ""}${it.por ? " · " + esc(it.por) : ""}</span>`, mantido: `<span class="tag">mantido como está</span>`, erro: `<span class="tag vendido">erro ao aplicar</span>` }[it.status] || "";
+  const foraSite = it.no_site === false ? ` <span class="tag vendido">não está à venda no site para 30/12 → 02/01</span>` : "";
   return `<div class="it ${it.status}">
-    <div class="cab"><span class="cod">${esc(it.code)}</span><span class="nome">${esc(it.nome)}</span><span class="mute small">${esc(it.regiao)}${it.hospedes ? " · " + it.hospedes + " hósp." : ""}</span>${it.fixado ? `<span class="tag margem" title="noites já fixadas por ajuste anterior">fixado</span>` : ""}${st}</div>
+    <div class="cab"><span class="cod">${esc(it.code)}</span><span class="nome">${esc(it.nome)}</span><span class="mute small">${esc(it.regiao)}${it.hospedes ? " · " + it.hospedes + " hósp." : ""}</span>${it.fixado ? `<span class="tag margem" title="noites já fixadas por ajuste anterior">fixado</span>` : ""}${st}${foraSite}</div>
     <div class="small mute">${esc(it.motivo)}</div>
     ${it.nivel ? `<details class="small" style="margin-top:6px"><summary><b>Mercado:</b> ${it.n_comp || 0} concorrente${it.n_comp === 1 ? "" : "s"} com os mesmos quartos e hóspedes · <b>${esc(it.nivel)}</b>${it.mercado_total ? ` · mediana no Airbnb ${brl(it.mercado_total)} (total com limpeza e taxa)` : ""}</summary>
       <div class="tbl" style="margin-top:6px"><table><thead><tr><th>Anúncio no Airbnb (30/12 → 02/01)</th><th class="n">Distância</th><th class="n">Total no Airbnb</th></tr></thead><tbody>
