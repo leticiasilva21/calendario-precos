@@ -206,12 +206,12 @@ function telaGeral() {
     <td class="n">${r.livres}</td><td class="n">${r.parciais}</td><td class="n">${r.sem_vaga}</td>
     <td class="n">${brl(r.pacote_medio)}</td>
     <td class="n ${clsMerc(r.vs_mercado)}" title="${r.com_mercado} imóveis livres com mercado completo">${xMerc(r.vs_mercado)}</td>
-    <td class="n">${r.ly ? `${pctf(r.ly.occ_corte)} → ${pctf(r.ly.occ_final)}` : "—"}</td>
+    <td class="n">${r.ly && r.ly.occ_corte != null ? `${pctf(r.ly.occ_corte)} → ${pctf(r.ly.occ_final)}<div class="small mute" title="só as unidades de hoje que já operavam no ano passado">${r.ly.unidades} de ${r.ly.unidades_hoje} unid.</div>` : `<span class="mute" title="nenhuma unidade de hoje operava no ano passado">—</span>`}</td>
     ${(() => { if (!r.livres && !r.parciais) return `<td class="n mute">—</td>`; const sg = sugere(r, r.vs_mercado, r.com_mercado > 0); return `<td class="n ${sg.pct < 0 ? "down" : sg.pct > 0 ? "up" : ""}" title="${esc(sg.motivos.join(" · "))}">${sg.pct > 0 ? "+" : ""}${sg.pct}%</td>`; })()}</tr>`).join("");
   $("#corpo").innerHTML = `<div id="rev-ritmo" class="rev"><p class="mute">Carregando ritmo do Réveillon…</p></div><p class="mute small">Pacote de ${d.noites} noites: entrada ${fmtD(d.from)}, saída ${fmtD(d.saida)}. Clique numa região para ver os imóveis e aplicar desconto. <b>× mercado</b> = nosso pacote ÷ mediana do Airbnb para imóveis do mesmo bairro, quartos e hóspedes (004${d.mercado_sync ? ", lido em " + fmtHora(d.mercado_sync) : ""}); acima de 1,15× em laranja, abaixo de 0,85× em verde.</p>
     <div class="tbl"><table><thead><tr><th>Região</th><th class="n">Ocupação</th><th class="n">Noites vend. / cap.</th>
     <th class="n" title="livres nas noites todas do pacote">Livres</th><th class="n">Parciais</th><th class="n" title="nenhuma noite livre: vendido ou bloqueado">Sem vaga</th><th class="n">Pacote médio</th><th class="n" title="nosso pacote ÷ mediana do mercado do mesmo bairro, quartos e hóspedes (004, Airbnb)">× mercado</th>
-    <th class="n" title="ano passado, mesmas noites: ocupação na mesma antecedência de hoje → ocupação final (com as unidades de hoje)">Ano passado<div class="small">hoje → final</div></th>
+    <th class="n" title="ano passado, mesmas noites: ocupação na mesma antecedência de hoje → ocupação final, só com as unidades de hoje que já operavam no ano passado">Ano passado<div class="small">hoje → final</div></th>
     <th class="n" title="sugestão de reajuste da região: passe o mouse para ver o motivo; abra a região para ver por imóvel">Sugestão</th></tr></thead>
     <tbody>${linhas}</tbody></table></div>`;
   document.querySelectorAll("[data-r]").forEach((tr) => (tr.onclick = () => { S.region = tr.dataset.r; $("#f-reg").value = S.region; carregar(); }));
@@ -310,7 +310,7 @@ function telaRegiao() {
       <div class="card"><div class="k">Pacote médio no ar</div><div class="v">${brl(r.pacote_medio)}</div><div class="s">${r.com_pacote} imóveis livres · ${brl(r.pacote_medio ? r.pacote_medio / d.noites : null)}/noite</div></div>
     </div>
     <div class="card" style="margin:8px 0;background:var(--panel)"><div class="k">Sugestão de reajuste</div>
-      <div class="s" style="font-size:.86rem;color:var(--ink)">Ocupação hoje <b>${pctf(r.ocupacao)}</b>${r.ly ? ` · ano passado, mesmas noites: <b>${pctf(r.ly.occ_corte)}</b> nesta mesma antecedência e <b>${pctf(r.ly.occ_final)}</b> no final (diária média vendida ${brl(r.ly.adr_final)})` : " · sem ano passado para comparar"}.
+      <div class="s" style="font-size:.86rem;color:var(--ink)">Ocupação hoje <b>${pctf(r.ocupacao)}</b>${r.ly && r.ly.occ_corte != null ? ` · ano passado, mesmas noites e mesmas unidades (${r.ly.unidades} de ${r.ly.unidades_hoje} já operavam): <b>${pctf(r.ly.occ_corte)}</b> nesta mesma antecedência e <b>${pctf(r.ly.occ_final)}</b> no final (diária média vendida ${brl(r.ly.adr_final)})` : " · sem ano passado para comparar (nenhuma unidade de hoje operava)"}.
       A sugestão por imóvel junta esse ritmo com o preço × mercado do 004. Passe o mouse na sugestão para ver o motivo.</div>
       <div style="margin-top:6px"><button id="a-sug">Preencher com a sugestão</button> <span class="small mute">preenche o % de cada imóvel disponível; revise e clique em Salvar na base</span></div></div>
     ${gruposHtml(r, d)}
