@@ -204,7 +204,7 @@ function telaGeral() {
     <td class="n"><b>${pctf(r.ocupacao)}</b><span class="bar"><i style="width:${Math.min(100, Math.round((r.ocupacao || 0) * 100))}%"></i></span></td>
     ${(() => { const ly = r.ly && r.ly.occ_corte != null ? r.ly : null; if (!ly) return `<td class="n mute" title="nenhuma unidade de hoje operava no ano passado">—</td><td class="n mute">—</td><td class="n mute">—</td>`;
       const dif = r.ocupacao != null ? Math.round((r.ocupacao - ly.occ_corte) * 100) : null;
-      return `<td class="n" title="${ly.unidades} de ${ly.unidades_hoje} unidades de hoje já operavam no ano passado">${pctf(ly.occ_corte)}<div class="small mute">${ly.unidades} de ${ly.unidades_hoje} unid.</div></td>
+      return `<td class="n" title="mesmas noites do ano passado, com o que estava vendido até este mesmo dia do ano passado. Base: ${ly.unidades} unidades que temos hoje e que já operavam no Réveillon passado (unidades novas ficam fora para não diluir).">${pctf(ly.occ_corte)}<div class="small mute">base: ${ly.unidades} unid.</div></td>
       <td class="n ${dif > 0 ? "down" : dif < 0 ? "up" : ""}"><b>${dif == null ? "—" : (dif > 0 ? "+" : "") + dif + " pp"}</b></td>
       <td class="n mute">${pctf(ly.occ_final)}</td>`; })()}
     <td class="n">${r.vend} / ${r.cap}</td>
@@ -317,7 +317,7 @@ function telaRegiao() {
       <div class="card"><div class="k">Pacote médio no ar</div><div class="v">${brl(r.pacote_medio)}</div><div class="s">${r.com_pacote} imóveis livres · ${brl(r.pacote_medio ? r.pacote_medio / d.noites : null)}/noite</div></div>
     </div>
     <div class="card" style="margin:8px 0;background:var(--panel)"><div class="k">Sugestão de reajuste</div>
-      <div class="s" style="font-size:.86rem;color:var(--ink)">Ocupação hoje <b>${pctf(r.ocupacao)}</b>${r.ly && r.ly.occ_corte != null ? ` · ano passado, mesmas noites e mesmas unidades (${r.ly.unidades} de ${r.ly.unidades_hoje} já operavam): <b>${pctf(r.ly.occ_corte)}</b> nesta mesma antecedência e <b>${pctf(r.ly.occ_final)}</b> no final (diária média vendida ${brl(r.ly.adr_final)})` : " · sem ano passado para comparar (nenhuma unidade de hoje operava)"}.
+      <div class="s" style="font-size:.86rem;color:var(--ink)">Ocupação hoje <b>${pctf(r.ocupacao)}</b>${r.ly && r.ly.occ_corte != null ? ` · ano passado, mesmas noites, com as ${r.ly.unidades} unidades de hoje que já operavam lá: <b>${pctf(r.ly.occ_corte)}</b> nesta mesma antecedência e <b>${pctf(r.ly.occ_final)}</b> no final (diária média vendida ${brl(r.ly.adr_final)})` : " · sem ano passado para comparar (nenhuma unidade de hoje operava)"}.
       A sugestão por imóvel junta esse ritmo com o preço × mercado do 004. Passe o mouse na sugestão para ver o motivo.</div>
       <div style="margin-top:6px"><button id="a-sug">Preencher com a sugestão</button> <span class="small mute">preenche o % de cada imóvel disponível; revise e clique em Salvar na base</span></div></div>
     ${gruposHtml(r, d)}
