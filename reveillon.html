@@ -146,7 +146,7 @@ function total(dias, ci, co) {
   return s;
 }
 function contas(it) {
-  const P = Number(S.alvo[it.sell_id] ?? it.pacote_aplicado ?? it.alvo);
+  const P = Number(S.alvo[it.sell_id] ?? it.alvo);
   const hojeD = Object.fromEntries(NOITES.map((d) => [d, it.dias[d]?.prices]));
   const nf = novasFaixas(it, P), novoD = { ...hojeD, ...nf };
   return { P, linhas: BUSCAS.map(([a, b]) => { const n = Math.round((new Date(b) - new Date(a)) / 864e5); return { a, b, n, hoje: total(hojeD, a, b), novo: total(novoD, a, b) }; }) };
