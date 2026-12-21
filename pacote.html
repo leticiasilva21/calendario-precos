@@ -201,17 +201,24 @@ function telaGeral() {
   const d = S.dados;
   const linhas = d.resumo.filter((r) => r.anuncios).map((r) => `<tr class="clic" data-r="${esc(r.region)}">
     <td>${esc(r.region)}</td>
-    <td class="n">${pctf(r.ocupacao)}<span class="bar"><i style="width:${Math.min(100, Math.round((r.ocupacao || 0) * 100))}%"></i></span></td>
+    <td class="n"><b>${pctf(r.ocupacao)}</b><span class="bar"><i style="width:${Math.min(100, Math.round((r.ocupacao || 0) * 100))}%"></i></span></td>
+    ${(() => { const ly = r.ly && r.ly.occ_corte != null ? r.ly : null; if (!ly) return `<td class="n mute" title="nenhuma unidade de hoje operava no ano passado">—</td><td class="n mute">—</td><td class="n mute">—</td>`;
+      const dif = r.ocupacao != null ? Math.round((r.ocupacao - ly.occ_corte) * 100) : null;
+      return `<td class="n" title="${ly.unidades} de ${ly.unidades_hoje} unidades de hoje já operavam no ano passado">${pctf(ly.occ_corte)}<div class="small mute">${ly.unidades} de ${ly.unidades_hoje} unid.</div></td>
+      <td class="n ${dif > 0 ? "down" : dif < 0 ? "up" : ""}"><b>${dif == null ? "—" : (dif > 0 ? "+" : "") + dif + " pp"}</b></td>
+      <td class="n mute">${pctf(ly.occ_final)}</td>`; })()}
     <td class="n">${r.vend} / ${r.cap}</td>
     <td class="n">${r.livres}</td><td class="n">${r.parciais}</td><td class="n">${r.sem_vaga}</td>
     <td class="n">${brl(r.pacote_medio)}</td>
     <td class="n ${clsMerc(r.vs_mercado)}" title="${r.com_mercado} imóveis livres com mercado completo">${xMerc(r.vs_mercado)}</td>
-    <td class="n">${r.ly && r.ly.occ_corte != null ? `${pctf(r.ly.occ_corte)} → ${pctf(r.ly.occ_final)}<div class="small mute" title="só as unidades de hoje que já operavam no ano passado">${r.ly.unidades} de ${r.ly.unidades_hoje} unid.</div>` : `<span class="mute" title="nenhuma unidade de hoje operava no ano passado">—</span>`}</td>
     ${(() => { if (!r.livres && !r.parciais) return `<td class="n mute">—</td>`; const sg = sugere(r, r.vs_mercado, r.com_mercado > 0); return `<td class="n ${sg.pct < 0 ? "down" : sg.pct > 0 ? "up" : ""}" title="${esc(sg.motivos.join(" · "))}">${sg.pct > 0 ? "+" : ""}${sg.pct}%</td>`; })()}</tr>`).join("");
   $("#corpo").innerHTML = `<div id="rev-ritmo" class="rev"><p class="mute">Carregando ritmo do Réveillon…</p></div><p class="mute small">Pacote de ${d.noites} noites: entrada ${fmtD(d.from)}, saída ${fmtD(d.saida)}. Clique numa região para ver os imóveis e aplicar desconto. <b>× mercado</b> = nosso pacote ÷ mediana do Airbnb para imóveis do mesmo bairro, quartos e hóspedes (004${d.mercado_sync ? ", lido em " + fmtHora(d.mercado_sync) : ""}); acima de 1,15× em laranja, abaixo de 0,85× em verde.</p>
-    <div class="tbl"><table><thead><tr><th>Região</th><th class="n">Ocupação</th><th class="n">Noites vend. / cap.</th>
+    <div class="tbl"><table><thead><tr><th>Região</th><th class="n" title="ocupação das noites do pacote, vendida até hoje">Ocupação hoje</th>
+    <th class="n" title="mesmas noites do ano passado, vendidas até este mesmo dia do ano passado, só com as unidades de hoje que já operavam lá">Ano passado<div class="small">nesta mesma data</div></th>
+    <th class="n" title="ocupação hoje − ano passado nesta mesma data (pontos percentuais)">Diferença</th>
+    <th class="n" title="como o ano passado terminou nessas noites (mesmas unidades)">Ano passado<div class="small">final</div></th>
+    <th class="n">Noites vend. / cap.</th>
     <th class="n" title="livres nas noites todas do pacote">Livres</th><th class="n">Parciais</th><th class="n" title="nenhuma noite livre: vendido ou bloqueado">Sem vaga</th><th class="n">Pacote médio</th><th class="n" title="nosso pacote ÷ mediana do mercado do mesmo bairro, quartos e hóspedes (004, Airbnb)">× mercado</th>
-    <th class="n" title="ano passado, mesmas noites: ocupação na mesma antecedência de hoje → ocupação final, só com as unidades de hoje que já operavam no ano passado">Ano passado<div class="small">hoje → final</div></th>
     <th class="n" title="sugestão de reajuste da região: passe o mouse para ver o motivo; abra a região para ver por imóvel">Sugestão</th></tr></thead>
     <tbody>${linhas}</tbody></table></div>`;
   document.querySelectorAll("[data-r]").forEach((tr) => (tr.onclick = () => { S.region = tr.dataset.r; $("#f-reg").value = S.region; carregar(); }));
