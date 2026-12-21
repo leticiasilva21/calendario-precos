@@ -554,12 +554,15 @@ async function telaSite() {
     $("#s-col").onclick = () => coletarSite(); if (SS.dados.rodando) coletarSite(SS.dados.rodando.id);
     return;
   }
-  SS.alvo = {}; montarSite(); desenharSite();
+  if (!SS.manterAlvo) SS.alvo = {}; SS.manterAlvo = false; montarSite(); desenharSite();
+  // 21/12/2026: mostrar sempre o preço atual do site — coleta nova ao abrir se a última tem mais de 10 min ou se pediu Atualizar
+  const idade = Date.now() - new Date(SS.dados.run.fim || SS.dados.run.inicio).getTime();
+  if (S.forcarSite || idade > 10 * 60000 || SS.dados.rodando) { S.forcarSite = false; coletarSite(SS.dados.rodando?.id); }
 }
 async function coletarSite(runId) {
   if (SS.coletando) return; SS.coletando = true;
   const b = $("#s-col"); if (b) b.disabled = true;
-  const prog = (t) => { const el = $("#s-prog"); if (el) el.textContent = t; };
+  const prog = (t) => { for (const id of ["#s-prog", "#s-prog-top"]) { const el = $(id); if (el) el.textContent = t ? "· " + t : ""; } const bt = $("#s-col-top"); if (bt) bt.disabled = !!t; };
   try {
     let r = await api("site_coleta", runId ? { run_id: runId } : { from: S.from, noites: S.noites });
     for (let i = 0; i < 20 && r.run.status === "rodando"; i++) {
@@ -569,7 +572,7 @@ async function coletarSite(runId) {
     }
     if (r.run.status !== "ok") throw new Error(r.run.erro || "A coleta não terminou. Tente de novo.");
   } catch (e) { SS.coletando = false; prog(""); if (b) b.disabled = false; alert(e.message); return; }
-  SS.coletando = false; telaSite();
+  SS.coletando = false; SS.manterAlvo = true; telaSite();
 }
 function linhaSite(x) {
   const n = SS.dados.run.noites, a = SS.alvo[x.sell_id], tem = a != null && a !== "" && Number(a) > 0;
@@ -602,6 +605,7 @@ function desenharSite() {
   const cont = (s) => L.filter((x) => x.status === s).length;
   const semPreco = d.itens.length - L.length;
   $("#corpo").innerHTML = `
+    <div class="card" style="background:var(--panel);margin-bottom:10px;padding:8px 12px"><b>Preços do site lidos em ${fmtHora(d.run.fim || d.run.inicio)}</b> <span id="s-prog-top" class="small"></span> <button class="link" id="s-col-top">Ler o site agora</button></div>
     <div class="cards">
       <div class="card"><div class="k">Anúncios no site</div><div class="v">${L.length}</div><div class="s">disponíveis ${fmtD(S.from)}–${fmtD(d.datas[d.datas.length - 1])} · só os pais (${L.reduce((a, x) => a + x.clones, 0)} clones seguem)</div></div>
       <div class="card"><div class="k">Acima dos pares</div><div class="v" style="color:var(--orange)">${cont("acima")}</div><div class="s">condomínio: > +10% · bairro: ≥ +30%</div></div>
@@ -630,7 +634,7 @@ function desenharSite() {
   $("#s-sug").onclick = () => { for (const x of filtradosSite()) if (x.ref && x.status === "acima" && x.ref < x.diaria) SS.alvo[x.sell_id] = x.ref; linhasSite(); };
   $("#s-zero").onclick = () => { SS.alvo = {}; linhasSite(); };
   $("#s-salvar").onclick = confirmarSite;
-  $("#s-col").onclick = () => coletarSite();
+  $("#s-col").onclick = () => coletarSite(); $("#s-col-top").onclick = () => coletarSite();
 }
 function linhasSite() {
   const lista = filtradosSite();
@@ -707,7 +711,7 @@ async function iniciar() {
     if (!(n >= 2 && n <= 14)) return alert("Pacote de 2 a 14 noites.");
     S.from = de; S.noites = n; S.region = $("#f-reg").value; carregar();
   };
-  $("#f-ir").onclick = ir; $("#f-reg").onchange = ir;
+  $("#f-ir").onclick = () => { if (S.aba === "site") S.forcarSite = true; ir(); }; $("#f-reg").onchange = ir;
   $("#ab-reg").onclick = () => { S.aba = "regiao"; carregar(); }; $("#ab-site").onclick = () => { S.aba = "site"; carregar(); };
   carregar();
 }
