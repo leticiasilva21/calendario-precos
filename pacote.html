@@ -238,13 +238,17 @@ async function ritmoReveillon() {
   const soma = (arr, k) => arr.reduce((a, r) => a + Number(r[k] || 0), 0);
   const m7v = soma(ult7, "valor") / Math.max(1, ult7.length), m7c = soma(ult7, "cancel_valor") / Math.max(1, ult7.length);
   const m7n = soma(ult7, "noites") / Math.max(1, ult7.length), m7cn = soma(ult7, "cancel_noites") / Math.max(1, ult7.length);
+  // 22/12/2026: acumulado dos mesmos dias fechados (até ontem) — 7 dias, 30 dias e desde o início da série
+  const fechados = ritmo.filter((r) => r.d < R.hoje), f30 = fechados.slice(-30), ini = fechados.length ? fmtD(fechados[0].d) : "";
+  const acum = (f) => `<div class="s" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--line,#E3E6EC);color:var(--ink)" title="soma dos dias fechados, até ontem (hoje não entra)"><b>Acumulado até ontem</b><br>7 dias: <b>${f(ult7)}</b><br>30 dias: <b>${f(f30)}</b><br>desde ${ini}: <b>${f(fechados)}</b></div>`;
+  const comSinal = (v) => (v < 0 ? "−" : "") + mil(Math.abs(v));
   const estTot = Object.values(est).reduce((a, v) => a + Number(v || 0), 0);
   const n31 = st.find((x) => x.d === "2026-12-31") || {};
   const cards = `<div class="cards" style="margin:0">
     <div class="card"><div class="k">Vendido para o Réveillon</div><div class="v">${mil(R.vendido_total)}</div><div class="s">${R.reservas_ativas} reservas ativas · valor das noites 28/12–01/01</div></div>
-    <div class="card"><div class="k">Vendas por dia (últimos 7)</div><div class="v">${mil(m7v)}</div><div class="s">${m7n.toFixed(1).replace(".", ",")} unidade-noites/dia · hoje ${mil(hojeR.valor)}</div></div>
-    <div class="card"><div class="k">Cancelamentos por dia (últimos 7)</div><div class="v" style="color:var(--bad)">${mil(m7c)}</div><div class="s">${m7cn.toFixed(1).replace(".", ",")} unidade-noites/dia · hoje ${mil(hojeR.cancel_valor)}</div></div>
-    <div class="card"><div class="k">Saldo por dia (últimos 7)</div><div class="v" style="color:${m7v - m7c >= 0 ? "var(--ok)" : "var(--bad)"}">${mil(m7v - m7c)}</div><div class="s">vendas − cancelamentos</div></div>
+    <div class="card"><div class="k">Vendas por dia (últimos 7)</div><div class="v">${mil(m7v)}</div><div class="s">${m7n.toFixed(1).replace(".", ",")} unidade-noites/dia · hoje ${mil(hojeR.valor)}</div>${acum((a) => mil(soma(a, "valor")))}</div>
+    <div class="card"><div class="k">Cancelamentos por dia (últimos 7)</div><div class="v" style="color:var(--bad)">${mil(m7c)}</div><div class="s">${m7cn.toFixed(1).replace(".", ",")} unidade-noites/dia · hoje ${mil(hojeR.cancel_valor)}</div>${acum((a) => mil(soma(a, "cancel_valor")))}</div>
+    <div class="card"><div class="k">Saldo por dia (últimos 7)</div><div class="v" style="color:${m7v - m7c >= 0 ? "var(--ok)" : "var(--bad)"}">${mil(m7v - m7c)}</div><div class="s">vendas − cancelamentos · hoje ${comSinal(Number(hojeR.valor || 0) - Number(hojeR.cancel_valor || 0))}</div>${acum((a) => comSinal(soma(a, "valor") - soma(a, "cancel_valor")))}</div>
     <div class="card"><div class="k">Estoque livre (valor)</div><div class="v">${mil(estTot)}</div><div class="s">${n31.livres ?? "—"} unidades livres em 31/12 · preço no ar</div></div>
   </div>`;
   const linhasSt = st.map((x) => {
@@ -255,11 +259,12 @@ async function ritmoReveillon() {
       <td class="n">${brl(est[x.d])}</td></tr>`;
   }).join("");
   const ult30 = ritmo.slice(-30);
+  let ac = 0; const acDia = {}; for (const r of ult30) { ac += Number(r.valor || 0) - Number(r.cancel_valor || 0); acDia[r.d] = ac; }
   const linhasDia = ult30.slice().reverse().map((r) => {
     const liq = Number(r.valor) - Number(r.cancel_valor);
     return `<tr><td>${fmtD(r.d)}${r.d === R.hoje ? " <span class='tag'>hoje</span>" : ""}</td><td class="n">${r.reservas}</td><td class="n">${r.noites}</td><td class="n">${brl(r.valor)}</td>
       <td class="n">${r.cancel}</td><td class="n">${r.cancel_noites}</td><td class="n neg">${r.cancel_valor ? "−" + brl(r.cancel_valor) : "—"}</td>
-      <td class="n ${liq >= 0 ? "pos" : "neg"}"><b>${liq >= 0 ? "" : "−"}${brl(Math.abs(liq))}</b></td></tr>`;
+      <td class="n ${liq >= 0 ? "pos" : "neg"}"><b>${liq >= 0 ? "" : "−"}${brl(Math.abs(liq))}</b></td><td class="n">${acDia[r.d] < 0 ? "−" : ""}${brl(Math.abs(acDia[r.d]))}</td></tr>`;
   }).join("");
   el.innerHTML = `<div><h3>Ritmo do Réveillon</h3><div class="sub">Noites de 28/12 a 01/01 · atualizado agora a partir das reservas sincronizadas da Stays</div></div>
     ${cards}
@@ -272,7 +277,7 @@ async function ritmoReveillon() {
         <div class="tbl"><table><thead><tr><th>Noite</th><th class="n">Unidades</th><th class="n">Reservadas</th><th class="n">Proprietário</th><th class="n">Bloqueadas</th><th class="n">Livres</th><th class="n">Ocupação</th><th></th><th class="n">Estoque (valor)</th></tr></thead><tbody>${linhasSt}</tbody></table></div></div>
     </div>
     <details><summary class="mute">Dia a dia (últimos 30 dias)</summary>
-      <div class="tbl" style="margin-top:8px;max-height:420px"><table><thead><tr><th>Dia</th><th class="n">Reservas</th><th class="n">Unid.-noites</th><th class="n">Valor vendido</th><th class="n">Cancel.</th><th class="n">Unid.-noites</th><th class="n">Valor cancelado</th><th class="n">Saldo</th></tr></thead><tbody>${linhasDia}</tbody></table></div></details>
+      <div class="tbl" style="margin-top:8px;max-height:420px"><table><thead><tr><th>Dia</th><th class="n">Reservas</th><th class="n">Unid.-noites</th><th class="n">Valor vendido</th><th class="n">Cancel.</th><th class="n">Unid.-noites</th><th class="n">Valor cancelado</th><th class="n">Saldo</th><th class="n" title="soma do saldo desde o primeiro dia desta lista">Saldo acumulado</th></tr></thead><tbody>${linhasDia}</tbody></table></div></details>
     <details><summary class="mute small">Como os números são contados</summary><p class="small mute">Valor = valor da hospedagem (sem limpeza) proporcional às noites de 28/12 a 01/01 de cada reserva. Vendido no dia conta as reservas criadas naquele dia, mesmo as que cancelaram depois; cancelado no dia usa a data da última alteração da reserva na Stays. Unidades = unidades físicas com contrato (sem margens de manobra e sem anúncios duplicados). Proprietário = reserva do proprietário ou bloqueio classificado como uso do proprietário. Bloqueadas = demais bloqueios e manutenções. Estoque = unidades livres × diária da estadia de 5 noites no preço que está no ar.</p></details>`;
   graficoRitmo(ult30, R.hoje);
 }
