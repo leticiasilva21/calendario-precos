@@ -138,7 +138,8 @@ const fmtD = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
 function faixa(p, k) { let v = null; for (const [m, x] of p || []) if (m <= k) v = x; return v; }
 function novasFaixas(it, P) {
   const f = {};
-  for (const [d, v] of [["2026-12-28", it.pre_28], ["2026-12-29", it.pre_29]]) f[d] = [[1, Math.round(v * 1.2)], [2, Math.round(v)]];
+  const t3 = (d) => faixa(it.dias[d]?.prices, 3) || 0, pre = (d, g) => Math.min(Math.max(g, t3(d)), Math.max(0.25 * P, t3("2026-12-27"))); // acompanha o valor digitado
+  for (const [d, v] of [["2026-12-28", pre("2026-12-28", it.pre_28)], ["2026-12-29", pre("2026-12-29", it.pre_29)]]) f[d] = [[1, Math.round(v * 1.2)], [2, Math.round(v)]];
   for (const [d, w] of Object.entries(S.pesos)) { const v = P * w; f[d] = [[1, Math.round(v * 1.5)], [2, Math.round(v * 1.25)], [3, Math.round(v)]]; }
   return f;
 }
