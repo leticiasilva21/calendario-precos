@@ -83,6 +83,9 @@ td input.pct{width:72px;text-align:right}
 .it .kv{display:flex;flex-direction:column}.it .kv b{font-size:1.05rem}.it .kv span{font-size:.75rem;color:var(--mute);font-weight:700}
 .it input.alvo{width:110px;text-align:right;font-weight:800}
 .it table{margin-top:6px}.it td.dest,.it th.dest{background:var(--orange-soft)}
+.aviso{border-radius:8px;padding:8px 12px;margin:8px 0;font-size:.86rem;background:var(--warn-soft);color:#6b4a00}
+.aviso.nao{background:var(--bad-soft);color:var(--bad)}
+.it tr.sug td{background:var(--orange-soft);font-weight:700}.it tr.fora td{color:#9aa1ae;text-decoration:line-through}.it td.txt{white-space:normal}
 </style>
 </head>
 <body>
@@ -99,7 +102,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const brl = (v) => v == null ? "—" : "R$ " + Math.round(v).toLocaleString("pt-BR");
 const BK = 0.83; // a Booking vende ~17% abaixo do configurado
-const S = { itens: [], pesos: {}, filtro: "pendente", busca: "", alvo: {} };
+const S = { itens: [], pesos: {}, filtro: "rever", busca: "", alvo: {} };
 
 async function api(action, body = {}) {
   const { data: { session } } = await sb.auth.getSession();
@@ -145,8 +148,36 @@ function total(dias, ci, co) {
   for (let i = i0; i < i1; i++) { const v = faixa(dias[NOITES[i]], k); if (v == null) return null; s += v; }
   return s;
 }
+// valor que já vem no campo: a sugestão; se ela está marcada como "não seguir", fica o preço de hoje
+const padrao = (it) => it.refs?.grau === "nao_seguir" || it.alvo == null ? it.pacote_atual : it.alvo;
+const livre = (it) => it.livre !== false;
+const decididoDepois = (it) => it.at && it.coleta_em && it.at > it.coleta_em;
+const rever = (it) => livre(it) && (it.status === "pendente" || it.status === "erro" || (!decididoDepois(it) && it.alvo && Math.abs(it.alvo / it.pacote_atual - 1) >= 0.05));
+function referencias(it, P) {
+  const r = it.refs; if (!r) return "";
+  const pct = (g) => { const z = P * BK / g - 1; return `<span class="${z < 0 ? "down" : "up"}">${z > 0 ? "+" : ""}${Math.round(z * 100)}%</span>`; };
+  const lin = (nome, x, stays, uni) => x ? `<tr><td class="txt">${nome}</td><td class="n">${x.n} ${uni}${x.fora ? ` <span class="mute" title="valores muito fora do padrão, não entram na média">(${x.fora} fora da curva)</span>` : ""}</td>
+    <td class="n"><b>${brl(stays ? x.media : x.media / BK)}</b></td><td class="n">${brl(stays ? x.media * BK : x.media)}</td><td class="n mute">${brl(stays ? x.min * BK : x.min)} a ${brl(stays ? x.max * BK : x.max)}</td><td class="n">${pct(stays ? x.media * BK : x.media)}</td></tr>`
+    : `<tr><td class="txt">${nome}</td><td class="n mute" colspan="5">sem ${uni} dessa tipologia</td></tr>`;
+  const tip = `${r.q} quarto${r.q > 1 ? "s" : ""}, ${r.h} hóspedes`;
+  return `<div class="tbl"><table><thead><tr><th>Referência · ${tip} · 30/12 → 02/01</th><th class="n">Base</th><th class="n">Na Stays</th><th class="n">Hóspede paga (sem limpeza)</th><th class="n">Do menor ao maior</th><th class="n" title="quanto o novo pacote fica acima ou abaixo desta referência">Novo pacote vs</th></tr></thead><tbody>
+    ${it.mercado ? `<tr class="sug"><td class="txt">Mercado Airbnb · ${esc(it.nivel)}</td><td class="n">${it.n_comp} anúncios</td><td class="n">${brl(it.mercado / BK)}</td><td class="n">${brl(it.mercado)}</td><td class="n">—</td><td class="n">${pct(it.mercado)}</td></tr>` : `<tr><td>Mercado Airbnb</td><td class="n mute" colspan="5">sem concorrente igual</td></tr>`}
+    ${lin("Nossos livres hoje · mesmo endereço", r.nosso_cond, true, "anúncios")}
+    ${lin("Nossos livres hoje · região " + esc(r.reg), r.nosso_reg, true, "anúncios")}
+    ${lin("Já vendidos este ano · mesmo endereço", r.v26_cond, false, "vendas")}
+    ${lin("Já vendidos este ano · região", r.v26_reg, false, "vendas")}
+    ${r.v26_dez ? lin("Vendidos desde 10/12 · região", r.v26_dez, false, "vendas") : ""}
+    ${lin("Vendidos no ano passado · mesmo endereço", r.v25_cond, false, "vendas")}
+    ${lin("Vendidos no ano passado · região", r.v25_reg, false, "vendas")}
+    ${r.v25_unid ? `<tr><td>Este imóvel no ano passado</td><td class="n">1 venda</td><td class="n"><b>${brl(r.v25_unid / BK)}</b></td><td class="n">${brl(r.v25_unid)}</td><td class="n">—</td><td class="n">${pct(r.v25_unid)}</td></tr>` : ""}
+  </tbody></table></div>`;
+}
+function aviso(it) {
+  const r = it.refs; if (!r || r.grau === "ok" || !r.alertas?.length) return "";
+  return `<div class="aviso ${r.grau === "nao_seguir" ? "nao" : ""}"><b>${r.grau === "nao_seguir" ? "Não siga a sugestão sem conferir" : "Confira antes"}</b>${r.grau === "nao_seguir" ? ` (sugestão seria ${it.alvo ? brl(it.alvo) : "nenhuma"}; o campo ficou com o preço de hoje)` : ""}: ${r.alertas.map(esc).join("; ")}.</div>`;
+}
 function contas(it) {
-  const P = Number(S.alvo[it.sell_id] ?? it.alvo);
+  const P = Number(S.alvo[it.sell_id] ?? padrao(it));
   const hojeD = Object.fromEntries(NOITES.map((d) => [d, it.dias[d]?.prices]));
   const nf = novasFaixas(it, P), novoD = { ...hojeD, ...nf };
   return { P, linhas: BUSCAS.map(([a, b]) => { const n = Math.round((new Date(b) - new Date(a)) / 864e5); return { a, b, n, hoje: total(hojeD, a, b), novo: total(novoD, a, b) }; }) };
@@ -154,19 +185,20 @@ function contas(it) {
 
 /* ---------- tela ---------- */
 function render() {
-  const cont = (st) => S.itens.filter((x) => x.status === st).length;
-  const longe = (x) => x.status === "aprovado" && x.pacote_aplicado && Math.abs(x.alvo / x.pacote_aplicado - 1) >= 0.03;
-  const vis = S.itens.filter((x) => (S.filtro === "todos" || (S.filtro === "longe" ? longe(x) : x.status === S.filtro)) && (!S.busca || (x.code + " " + x.nome + " " + x.regiao).toLowerCase().includes(S.busca.toLowerCase())));
+  const F = { rever, alerta: (x) => livre(x) && x.refs && x.refs.grau !== "ok", pendente: (x) => livre(x) && x.status === "pendente", aprovado: (x) => livre(x) && x.status === "aprovado", mantido: (x) => livre(x) && x.status === "mantido", erro: (x) => x.status === "erro", todos: livre, saiu: (x) => !livre(x) };
+  const cont = (k) => S.itens.filter(F[k]).length;
+  const vis = S.itens.filter((x) => F[S.filtro](x) && (!S.busca || (x.code + " " + x.nome + " " + x.regiao + " " + (x.refs?.reg || "")).toLowerCase().includes(S.busca.toLowerCase())));
+  const lido = S.itens.map((x) => x.coleta_em).filter(Boolean).sort().pop();
   $("#app").innerHTML = `<div class="wrap">
-    <p class="mute" style="max-width:900px;margin-top:0">Pacote de Réveillon <b>30/12 → 02/01 (3 noites)</b> alinhado ao mercado. O mercado vem dos anúncios do Airbnb com <b>os mesmos quartos e hóspedes</b>, do mais perto para o mais longe (mesmo condomínio → 500 m → 1 km → 2 km, mínimo 3), coletados em 21/12. O valor sugerido é o <b>mercado ÷ 0,83</b>: a Booking vende ~17% abaixo do que colocamos na Stays, então com esse valor o hóspede da Booking paga o preço de mercado.
-    As outras buscas seguem a mesma conta: 31/12 → 02/01 (2 noites) sai ~90% do pacote: mais barato no total, mais caro por noite; ficar mais noites sempre soma. Ao aprovar, o preço vai para a Stays na hora e as noites ficam fixadas (a automação não mexe).</p>
+    <p class="mute" style="max-width:900px;margin-top:0">Pacote de Réveillon <b>30/12 → 02/01 (3 noites)</b> de tudo o que está livre${lido ? `, com site, vendas e Airbnb lidos em <b>${new Date(lido).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</b>` : ""}. A sugestão segue o mercado de imóveis com <b>os mesmos quartos e hóspedes</b>: primeiro o mesmo endereço (até 150 m), depois 500 m, 1 km e 2 km (mínimo de 3). Se não houver, usa o que já vendemos no condomínio ou na região. Preços muito fora do padrão não entram na conta.</p>
+    <p class="mute small" style="max-width:900px">Sugestão = <b>mercado ÷ 0,83</b>, porque a Booking vende ~17% abaixo do que está na Stays. As vendas de 4 a 9 noites foram convertidas para o equivalente a 3 noites (estimativa, margem de ~13%). Ao aprovar, o preço vai para a Stays na hora e as noites ficam fixadas.</p>
     <div class="cards">
-      <div class="card"><div class="k">Para revisar</div><div class="v">${cont("pendente")}</div></div>
-      <div class="card"><div class="k">Aprovados</div><div class="v ok">${cont("aprovado")}</div></div>
-      <div class="card"><div class="k">Mantidos como estão</div><div class="v">${cont("mantido")}</div></div>
-      <div class="card"><div class="k">Com erro</div><div class="v" style="color:var(--bad)">${cont("erro")}</div></div>
+      <div class="card"><div class="k">Livres hoje</div><div class="v">${cont("todos")}</div></div>
+      <div class="card"><div class="k">Para rever agora</div><div class="v" style="color:var(--orange)">${cont("rever")}</div><div class="s">pendentes ou 5% ou mais longe da sugestão nova</div></div>
+      <div class="card"><div class="k">Com aviso</div><div class="v" style="color:var(--bad)">${cont("alerta")}</div><div class="s">sugestão pede conferência</div></div>
+      <div class="card"><div class="k">Aprovados e livres</div><div class="v ok">${cont("aprovado")}</div></div>
     </div>
-    <div class="acoes"><label class="mute">Mostrar <select id="f-st">${[["pendente","para revisar"],["longe","aprovados longe do mercado novo"],["aprovado","aprovados"],["mantido","mantidos"],["erro","com erro"],["todos","todos"]].map(([v,t]) => `<option value="${v}" ${S.filtro===v?"selected":""}>${t}</option>`).join("")}</select></label>
+    <div class="acoes"><label class="mute">Mostrar <select id="f-st">${[["rever","para rever agora"],["alerta","com aviso (não seguir direto)"],["pendente","pendentes"],["aprovado","aprovados"],["mantido","mantidos"],["erro","com erro"],["todos","todos os livres"],["saiu","não estão mais livres"]].map(([v,t]) => `<option value="${v}" ${S.filtro===v?"selected":""}>${t}</option>`).join("")}</select></label>
       <input id="f-b" placeholder="Buscar código, nome ou região" value="${esc(S.busca)}" style="min-width:260px"></div>
     ${vis.map(card).join("") || `<p class="mute">Nada aqui.</p>`}</div>`;
   $("#f-st").onchange = (e) => { S.filtro = e.target.value; render(); };
@@ -178,13 +210,15 @@ function render() {
 function card(it) {
   const c = contas(it), corte = it.pacote_atual ? c.P / it.pacote_atual - 1 : 0;
   const st = { pendente: "", aprovado: `<span class="tag livre">aprovado ${it.pacote_aplicado ? brl(it.pacote_aplicado) : ""}${it.por ? " · " + esc(it.por) : ""}</span>`, mantido: `<span class="tag">mantido como está</span>`, erro: `<span class="tag vendido">erro ao aplicar</span>` }[it.status] || "";
-  const foraSite = it.no_site === false ? ` <span class="tag vendido">não está à venda no site para 30/12 → 02/01</span>` : "";
+  const foraSite = !livre(it) ? ` <span class="tag vendido">não está mais livre de 30/12 a 02/01</span>` : "";
   return `<div class="it ${it.status}">
     <div class="cab"><span class="cod">${esc(it.code)}</span><span class="nome">${esc(it.nome)}</span><span class="mute small">${esc(it.regiao)}${it.hospedes ? " · " + it.hospedes + " hósp." : ""}</span>${it.fixado ? `<span class="tag margem" title="noites já fixadas por ajuste anterior">fixado</span>` : ""}${st}${foraSite}</div>
     <div class="small mute">${esc(it.motivo)}</div>
-    ${it.nivel ? `<details class="small" style="margin-top:6px"><summary><b>Mercado:</b> ${it.n_comp || 0} concorrente${it.n_comp === 1 ? "" : "s"} com os mesmos quartos e hóspedes · <b>${esc(it.nivel)}</b>${it.mercado_total ? ` · mediana no Airbnb ${brl(it.mercado_total)} (total com limpeza e taxa)` : ""}</summary>
+    ${aviso(it)}
+    ${it.refs?.premium ? `<div class="small mute">Vista mar, jacuzzi, cobertura ou piscina privativa: pode ficar 20 a 30% acima da média. O mercado abaixo não separa isso.</div>` : ""}
+    ${it.nivel ? `<details class="small" style="margin-top:6px"><summary><b>Mercado:</b> ${it.n_comp || 0} concorrente${it.n_comp === 1 ? "" : "s"} com os mesmos quartos e hóspedes · <b>${esc(it.nivel)}</b>${it.mercado_total ? ` · valor do meio no Airbnb ${brl(it.mercado_total)} (total com limpeza e taxa)` : ""}</summary>
       <div class="tbl" style="margin-top:6px"><table><thead><tr><th>Anúncio no Airbnb (30/12 → 02/01)</th><th class="n">Distância</th><th class="n">Total no Airbnb</th></tr></thead><tbody>
-      ${(it.comps || []).map((c) => `<tr><td><a href="https://www.airbnb.com.br/rooms/${esc(c.id)}?check_in=2026-12-30&check_out=2027-01-02" target="_blank" rel="noopener">${esc(c.t || c.id)}</a>${c.c ? ` <span class="tag livre">mesmo condomínio</span>` : ""}</td><td class="n">${c.d < 1 ? Math.round(c.d * 1000) + " m" : String(c.d).replace(".", ",") + " km"}</td><td class="n">${brl(c.p)}</td></tr>`).join("") || `<tr><td colspan="3" class="mute">nenhum concorrente com a mesma capacidade</td></tr>`}
+      ${(it.comps || []).map((c) => `<tr class="${c.f ? "fora" : ""}"><td><a href="https://www.airbnb.com.br/rooms/${esc(c.id)}?check_in=2026-12-30&check_out=2027-01-02" target="_blank" rel="noopener">${esc(c.t || c.id)}</a>${c.c ? ` <span class="tag livre">mesmo endereço</span>` : ""}${c.f ? ` <span class="tag">fora da curva, não conta</span>` : ""}</td><td class="n">${c.d < 1 ? Math.round(c.d * 1000) + " m" : String(c.d).replace(".", ",") + " km"}</td><td class="n">${brl(c.p)}</td></tr>`).join("") || `<tr><td colspan="3" class="mute">nenhum concorrente com a mesma capacidade</td></tr>`}
       </tbody></table></div></details>` : ""}
     <div class="linha">
       <div class="kv"><span>Pacote hoje (Stays)</span><b>${brl(it.pacote_atual)}</b></div>
@@ -192,11 +226,12 @@ function card(it) {
       <div class="kv"><span>Novo pacote na Stays</span><input class="alvo" type="number" step="10" min="300" data-id="${it.sell_id}" value="${c.P}"></div>
       <div class="kv"><span>≈ na Booking</span><b>${brl(c.P * BK)}</b></div>
       <div class="kv"><span>Mudança</span><b class="${corte < 0 ? "down" : "up"}">${corte > 0 ? "+" : ""}${Math.round(corte * 100)}%</b></div>
-      <div style="margin-left:auto;display:flex;gap:8px">${it.status !== "aprovado" ? `<button class="prim" data-ap="${it.sell_id}">Aprovar e aplicar</button>` : `<button data-ap="${it.sell_id}">Reaplicar com este valor</button>`}${it.status === "pendente" ? `<button data-mt="${it.sell_id}">Manter como está</button>` : ""}</div>
+      <div style="margin-left:auto;display:flex;gap:8px">${it.status !== "aprovado" ? `<button class="prim" data-ap="${it.sell_id}">Aprovar e aplicar</button>` : `<button data-ap="${it.sell_id}">Reaplicar com este valor</button>`}${rever(it) ? `<button data-mt="${it.sell_id}">Manter como está</button>` : ""}</div>
     </div>
-    <div class="tbl"><table><thead><tr><th>Busca do hóspede</th><th class="n">Noites</th><th class="n">Hoje</th><th class="n">Novo (Stays)</th><th class="n">Novo por noite</th><th class="n">≈ na Booking</th></tr></thead><tbody>
+    ${referencias(it, c.P)}
+    <details class="small" style="margin-top:8px"><summary>Quanto fica em cada busca do hóspede</summary><div class="tbl"><table><thead><tr><th>Busca do hóspede</th><th class="n">Noites</th><th class="n">Hoje</th><th class="n">Novo (Stays)</th><th class="n">Novo por noite</th><th class="n">≈ na Booking</th></tr></thead><tbody>
     ${c.linhas.map((l) => `<tr><td class="${l.a === "2026-12-30" && l.b === "2027-01-02" ? "dest" : ""}">${fmtD(l.a)} → ${fmtD(l.b)}${l.a === "2026-12-30" && l.b === "2027-01-02" ? " <b>(pacote)</b>" : ""}</td><td class="n">${l.n}</td><td class="n">${brl(l.hoje)}</td><td class="n"><b>${brl(l.novo)}</b></td><td class="n">${l.novo ? brl(l.novo / l.n) : "—"}</td><td class="n">${l.novo ? brl(l.novo * BK) : "—"}</td></tr>`).join("")}
-    </tbody></table></div></div>`;
+    </tbody></table></div></details></div>`;
 }
 async function aprovar(sid, b) {
   const it = S.itens.find((x) => x.sell_id === sid), P = contas(it).P;
@@ -211,7 +246,7 @@ async function aprovar(sid, b) {
 function alertaErro(r) { console.warn("erro ao aplicar", r); }
 async function manter(sid, b) {
   b.disabled = true;
-  try { await api("rev_manter", { sell_id: sid }); S.itens.find((x) => x.sell_id === sid).status = "mantido"; } catch (e) { b.textContent = e.message; }
+  try { await api("rev_manter", { sell_id: sid }); await recarregar(); } catch (e) { b.textContent = e.message; }
   render();
 }
 async function recarregar() { try { const j = await api("rev_lista"); S.itens = j.itens; S.pesos = j.pesos; } catch (_) {} }
