@@ -71,6 +71,26 @@ td input.pct{width:72px;text-align:right}
 .seg{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:140px;background:var(--line)}
 .seg i{display:block;height:100%}
 [hidden]{display:none!important}
+.rv-reg{margin:20px 0 6px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.rv-reg h3{margin:0;font-size:1.02rem}
+.rv table{table-layout:fixed;min-width:1040px}
+.rv td{vertical-align:top;white-space:normal}
+.rv .nm2{font-weight:700;overflow-wrap:anywhere}
+.rv td.cel{cursor:pointer;border-left:1px solid var(--line)}
+.rv td.cel:hover,.rv td.cel.on{background:var(--orange-soft)}
+.rv td.cel:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.rv .p{font-weight:800;font-size:1rem;font-variant-numeric:tabular-nums}
+.rv .dif{font-weight:800;float:right;font-variant-numeric:tabular-nums}
+.rv .dif.up{color:var(--bad)}
+.rv tr.det>td{background:var(--panel);padding:14px;cursor:default}
+.rv .cc{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:10px}
+.rv .c1{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;color:var(--ink);text-decoration:none}
+.rv .c1:hover{border-color:var(--orange)}
+.rv .c1 img,.rv .c1 .sf{width:84px;height:84px;object-fit:cover;border-radius:7px;background:var(--line);display:block}
+.rv .c1 b{display:block;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rv .c1.fora{opacity:.6}
+.rv .durs button{border-color:var(--line);color:var(--mute);padding:4px 10px;margin-right:6px}
+.rv .durs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .abas{display:flex;gap:0;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .abas button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);padding:10px 14px}
 .abas button.on{color:var(--navy);border-bottom-color:var(--orange)}
@@ -102,7 +122,7 @@ const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
 const qs = new URLSearchParams(location.search);
 const S = { user: null, from: qs.get("de") || (hoje() <= "2026-12-28" ? "2026-12-28" : hoje()), noites: Number(qs.get("noites") || 5),
-  region: qs.get("regiao") || "", aba: qs.get("aba") === "site" ? "site" : "regiao", dados: null, regioes: [], pct: {}, todos: false, salvando: false };
+  region: qs.get("regiao") || "", aba: ["site", "reveillon"].includes(qs.get("aba")) ? qs.get("aba") : "regiao", dados: null, regioes: [], pct: {}, todos: false, salvando: false };
 
 async function api(action, body = {}) {
   const { data: { session } } = await sb.auth.getSession();
@@ -168,7 +188,7 @@ function editavel(im) { return im.livres > 0 && novos(im).atual > 0; } // noite 
 /* ---------- telas ---------- */
 function topo() {
   const ops = S.regioes.map((r) => `<option value="${esc(r)}" ${r === S.region ? "selected" : ""}>${esc(r)}</option>`).join("");
-  return `<div class="abas"><button id="ab-reg" class="${S.aba === "regiao" ? "on" : ""}">Por região</button><button id="ab-site" class="${S.aba === "site" ? "on" : ""}">Site: o que o hóspede vê</button></div><div class="faixa">
+  return `<div class="abas"><button id="ab-reg" class="${S.aba === "regiao" ? "on" : ""}">Por região</button><button id="ab-site" class="${S.aba === "site" ? "on" : ""}">Site: o que o hóspede vê</button><button id="ab-rv" class="${S.aba === "reveillon" ? "on" : ""}">Réveillon × mercado</button></div><div class="faixa" id="f-faixa">
     <label>Entrada <input type="date" id="f-de" value="${S.from}" min="${hoje()}"></label>
     <label>Noites <input type="number" id="f-n" value="${S.noites}" min="2" max="14" style="width:64px"></label>
     <span class="mute small" id="f-saida"></span>
@@ -179,10 +199,12 @@ function topo() {
 function saidaTxt() { const d = new Date(S.from + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + S.noites); return "saída " + fmtD(d.toISOString().slice(0, 10)); }
 
 async function carregar() {
-  const qs2 = new URLSearchParams({ de: S.from, noites: S.noites }); if (S.region && S.aba !== "site") qs2.set("regiao", S.region); if (S.aba === "site") qs2.set("aba", "site");
+  const qs2 = new URLSearchParams({ de: S.from, noites: S.noites }); if (S.region && S.aba !== "site") qs2.set("regiao", S.region); if (S.aba !== "regiao") qs2.set("aba", S.aba);
   history.replaceState(null, "", "?" + qs2);
   $("#f-reg-l").hidden = S.aba === "site"; $("#ab-reg").className = S.aba === "regiao" ? "on" : ""; $("#ab-site").className = S.aba === "site" ? "on" : "";
-  $("#corpo").style.maxWidth = S.aba === "site" ? "none" : "";
+  $("#ab-rv").className = S.aba === "reveillon" ? "on" : ""; $("#f-faixa").hidden = S.aba === "reveillon";
+  $("#corpo").style.maxWidth = S.aba !== "regiao" ? "none" : "";
+  if (S.aba === "reveillon") return telaRv();
   if (S.aba === "site") { $("#f-saida").textContent = saidaTxt(); $("#f-sync").textContent = ""; return telaSite(); }
   $("#corpo").innerHTML = `<p class="mute">${S.region ? "Lendo preços e vagas direto da Stays (até 15 segundos)…" : "Carregando preços e ocupação…"}</p>`;
   $("#f-saida").textContent = saidaTxt();
@@ -708,6 +730,86 @@ async function liberarSite(ids) {
   catch (e) { alert(e.message); }
 }
 
+/* ---------- Réveillon × mercado (28/12/2026) ---------- */
+// preço = soma das diárias da Stays agora; comparação = total que o hóspede paga no Airbnb pelo nosso × mediana dos concorrentes iguais nas mesmas datas
+const RV = { itens: [], reg: "", busca: "", filtro: "", ordem: "regiao", aberto: null, dur: 3 };
+const RVJ = { 2: ["2026-12-31", "2026-12-30"], 3: ["2026-12-30", "2026-12-31", "2026-12-29"], 4: ["2026-12-29", "2026-12-30", "2026-12-31", "2026-12-28"], 5: ["2026-12-29", "2026-12-30", "2026-12-28", "2026-12-31"] };
+const maisD = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+function rvTotal(it, de, n) {
+  if (de < RV.hoje) return null; let s = 0;
+  for (let i = 0; i < n; i++) { const d = it.dias[maisD(de, i)]; if (!d || !(Number(d.a) > 0)) return null; const v = faixa(d.p, n); if (v == null) return null; s += v; }
+  return Math.round(s);
+}
+function rvCel(it, n) {
+  const mk = it.mercado[n];
+  // a janela da coleta tem prioridade; se ela já foi vendida, mostra outra janela livre, sem mercado
+  const js = [...(mk ? [mk.de] : []), ...RVJ[n].filter((d) => !mk || d !== mk.de)];
+  for (const de of js) {
+    const t = rvTotal(it, de, n); if (t == null) continue;
+    const m = mk && mk.de === de ? mk : null, limp = Number(it.limpeza || 0);
+    const hosp = m && m.nosso && m.stays ? Math.round((m.nosso - limp) * t / m.stays + limp) : null;
+    return { de, ate: maisD(de, n), t, m, hosp, med: m ? m.med : null, dif: m && m.med && hosp ? hosp / m.med - 1 : null };
+  }
+  return null;
+}
+const difTxt = (v) => v == null ? "" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v * 100)) + "%";
+const difCls = (v) => v == null ? "" : v > 0.1 ? "up" : v < -0.1 ? "down" : "";
+const meio = (v) => { const a = v.filter((x) => x != null).sort((x, y) => x - y); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : null; };
+const rvPromo = (x) => [2, 3, 4, 5].some((n) => x.cel[n]?.m?.promo);
+const rvFora = (x) => { const ms = [2, 3, 4, 5].map((n) => x.cel[n]?.m).filter(Boolean); return ms.length > 0 && ms.every((m) => m.est); };
+async function telaRv() {
+  $("#corpo").innerHTML = `<p class="mute">Lendo os imóveis livres no Réveillon…</p>`;
+  try { const d = await api("rev_pacotes"); RV.hoje = d.hoje; RV.itens = d.itens; } catch (e) { $("#corpo").innerHTML = `<p class="msg">${esc(e.message)}</p>`; return; }
+  for (const it of RV.itens) { it.cel = {}; for (const n of [2, 3, 4, 5]) it.cel[n] = rvCel(it, n); it.dif = meio([2, 3, 4, 5].map((n) => it.cel[n]?.dif)); }
+  const regs = [...new Set(RV.itens.map((x) => x.regiao))].sort(), col = RV.itens.map((x) => x.coletado_em).filter(Boolean).sort().pop(), syn = RV.itens.map((x) => x.sync).filter(Boolean).sort()[0];
+  if (RV.reg && !regs.includes(RV.reg)) RV.reg = "";
+  $("#corpo").innerHTML = `<div class="acoes" style="margin-top:0">
+      <label>Região <select id="rv-reg"><option value="">Todas (${RV.itens.length} imóveis livres)</option>${regs.map((r) => `<option ${r === RV.reg ? "selected" : ""} value="${esc(r)}">${esc(r)} (${RV.itens.filter((x) => x.regiao === r).length})</option>`).join("")}</select></label>
+      <label>Buscar <input id="rv-q" type="search" placeholder="nome interno ou código" value="${esc(RV.busca)}"></label>
+      <label>Mostrar <select id="rv-f"><option value="">todos</option><option value="up">acima do mercado (mais de 10%)</option><option value="down">abaixo do mercado (mais de 10%)</option><option value="promo">com 15% de desconto a mais no Airbnb</option><option value="fora">não encontrados na busca do Airbnb</option><option value="sem">sem comparação em alguma duração</option></select></label>
+      <label>Ordem <select id="rv-o"><option value="regiao">por nome</option><option value="caro">mais caros primeiro</option><option value="barato">mais baratos primeiro</option></select></label>
+      <button id="rv-ir">Atualizar preços</button></div>
+    <p class="mute small" style="margin:0 0 4px;max-width:110ch">Imóveis com 31/12 livre. <b>Valor em destaque</b> = total das diárias na Stays, sem limpeza. <b>Nosso</b> = total que o hóspede paga no Airbnb, com limpeza e descontos. <b>Diferença</b> = nosso contra a mediana dos concorrentes nas mesmas datas. Concorrente: mesmo número de quartos e de hóspedes, começando pelo mesmo endereço (até 150 m no mapa do Airbnb) e abrindo o raio só quando há menos de 3. Clique num valor para ver os anúncios.
+      <br>Preços da Stays lidos desde ${syn ? fmtHora(syn) : "—"} · Airbnb coletado em ${col ? fmtHora(col) : "—"}.</p>
+    <div class="rv" id="rv-lista"></div>`;
+  $("#rv-f").value = RV.filtro; $("#rv-o").value = RV.ordem;
+  $("#rv-reg").onchange = (e) => { RV.reg = e.target.value; desenharRv(); }; $("#rv-q").oninput = (e) => { RV.busca = e.target.value; desenharRv(); };
+  $("#rv-f").onchange = (e) => { RV.filtro = e.target.value; desenharRv(); }; $("#rv-o").onchange = (e) => { RV.ordem = e.target.value; desenharRv(); };
+  $("#rv-ir").onclick = telaRv; desenharRv();
+}
+function rvCelHtml(it, n) {
+  const c = it.cel[n], on = RV.aberto === it.sell_id && RV.dur === n;
+  if (!c) return `<td class="mute small" style="border-left:1px solid var(--line)">sem ${n} noites livres</td>`;
+  const nt = c.m ? (c.med ? `mercado ${brl(c.med)}${c.m.n < 3 ? ` <span title="menos de 3 concorrentes iguais: comparação fraca">(só ${c.m.n})</span>` : ""}` : "sem concorrente igual") : "sem coleta nessas datas";
+  return `<td class="cel ${on ? "on" : ""}" tabindex="0" role="button" aria-expanded="${on}" data-i="${it.sell_id}" data-n="${n}"><span class="dif ${difCls(c.dif)}">${difTxt(c.dif)}</span><span class="p">${brl(c.t)}</span>
+    <div class="small mute">${fmtD(c.de)} a ${fmtD(c.ate)}</div><div class="small">${c.hosp ? `nosso ${brl(c.hosp)}${c.m.est ? " (estimado)" : ""}<br>` : ""}${nt}</div></td>`;
+}
+function rvDet(it) {
+  const n = RV.dur, c = it.cel[n], m = c?.m, link = (id) => `https://www.airbnb.com.br/rooms/${id}?check_in=${c.de}&check_out=${c.ate}&adults=${it.hospedes || 1}`;
+  const L = (m?.comps || []).slice().sort((a, b) => (a.f ? 1 : 0) - (b.f ? 1 : 0) || a.d - b.d);
+  return `<tr class="det"><td colspan="5"><div class="durs">${[2, 3, 4, 5].map((k) => it.cel[k] ? `<button data-dur="${k}" class="${k === n ? "on" : ""}">${k} noites ${difTxt(it.cel[k].dif)}</button>` : "").join("")}<button data-fechar style="float:right;margin:0">Fechar</button></div>
+    <p style="margin:10px 0 0">${!m ? "Essas datas não foram coletadas no Airbnb." : L.length ? `<b>${m.n} concorrente${m.n > 1 ? "s" : ""}</b> com ${it.quartos} quarto${it.quartos > 1 ? "s" : ""} e ${it.hospedes} hóspedes, ${esc(m.nivel)}, de ${fmtD(c.de)} a ${fmtD(c.ate)}. Mediana <b>${brl(m.med)}</b>${c.hosp ? `, nosso <b>${brl(c.hosp)}</b>${m.est ? " (estimado)" : ""}` : ""}.` : "Nenhum concorrente com os mesmos quartos e hóspedes apareceu livre nessas datas num raio de 7 km."}
+      ${it.airbnb_id ? ` <a href="${link(it.airbnb_id)}" target="_blank" rel="noopener">Ver o nosso anúncio</a>` : ""}</p>
+    <div class="cc">${L.map((x) => `<a class="c1 ${x.f ? "fora" : ""}" href="${link(x.id)}" target="_blank" rel="noopener">${x.img ? `<img loading="lazy" src="${esc(x.img)}?im_w=240" alt="">` : `<span class="sf"></span>`}<span><b>${esc(x.t || "Anúncio " + x.id)}</b>
+      <span class="p">${brl(x.p)}</span>${c.hosp ? ` <span class="small mute">${c.hosp > x.p ? "nosso " + difTxt(c.hosp / x.p - 1) : c.hosp < x.p ? "nosso " + difTxt(c.hosp / x.p - 1) : "igual"}</span>` : ""}
+      <span class="small mute" style="display:block">${x.d <= .15 ? "mesmo endereço" : x.d < 1 ? Math.round(x.d * 1000 / 10) * 10 + " m" : x.d.toFixed(1).replace(".", ",") + " km"}${x.r ? " · ★ " + esc(x.r) : ""}${x.f ? " · preço destoante, fora da conta" : ""}</span></span></a>`).join("")}</div></td></tr>`;
+}
+function desenharRv() {
+  const q = RV.busca.trim().toLowerCase();
+  const L = RV.itens.filter((x) => (!RV.reg || x.regiao === RV.reg) && (!q || (x.nome + " " + x.code).toLowerCase().includes(q))
+    && (RV.filtro === "" || (RV.filtro === "promo" ? rvPromo(x) : RV.filtro === "fora" ? rvFora(x) : RV.filtro === "sem" ? [2, 3, 4, 5].some((n) => x.cel[n] && x.cel[n].dif == null) : [2, 3, 4, 5].some((n) => x.cel[n]?.dif != null && (RV.filtro === "up" ? x.cel[n].dif > 0.1 : x.cel[n].dif < -0.1)))));
+  const ord = RV.ordem === "caro" ? (a, b) => (b.dif ?? -9) - (a.dif ?? -9) : RV.ordem === "barato" ? (a, b) => (a.dif ?? 9) - (b.dif ?? 9) : (a, b) => a.nome.localeCompare(b.nome);
+  const G = {}; for (const x of L) (G[x.regiao] ??= []).push(x);
+  $("#rv-lista").innerHTML = Object.keys(G).sort().map((r) => { const it = G[r].sort(ord), v = it.reduce((a, x) => a + Number(x.dias["2026-12-31"].a), 0);
+    return `<div class="rv-reg"><h3>${esc(r)}</h3><span class="small mute">${it.length} ${it.length > 1 ? "imóveis" : "imóvel"}, ${v} ${v > 1 ? "vagas" : "vaga"} em 31/12</span>
+      <span class="small mute">diferença típica: ${[2, 3, 4, 5].map((n) => { const d = meio(it.map((x) => x.cel[n]?.dif)); return `${n}n <b class="${d > 0.1 ? "msg" : difCls(d)}">${difTxt(d) || "—"}</b>`; }).join(" · ")}</span></div>
+      <div class="tbl"><table><colgroup><col style="width:28%"><col span="4"></colgroup><thead><tr><th>Imóvel</th><th>2 noites</th><th>3 noites</th><th>4 noites</th><th>5 noites</th></tr></thead><tbody>${it.map((x) => `<tr><td><span class="nm2">${esc(x.nome)}</span><div class="small mute">${esc(x.code)}${x.hospedes ? ` · ${x.quartos} quarto${x.quartos > 1 ? "s" : ""}, ${x.hospedes} hósp.` : ""}${Number(x.dias["2026-12-31"].a) > 1 ? ` · ${x.dias["2026-12-31"].a} vagas` : ""}</div>${x.margem ? `<span class="tag margem">margem</span> ` : ""}${rvPromo(x) ? `<span class="tag parcial" title="O Airbnb mostra “Desconto oferecido pelo anfitrião” de 15%, somado ao desconto do pacote. O preço nosso já considera.">15% a mais no Airbnb</span> ` : ""}${rvFora(x) ? `<span class="tag vendido" title="O anúncio não apareceu na busca do Airbnb para essas datas, então o preço nosso é estimado.">não achado na busca do Airbnb</span>` : ""}</td>${[2, 3, 4, 5].map((n) => rvCelHtml(x, n)).join("")}</tr>${RV.aberto === x.sell_id ? rvDet(x) : ""}`).join("")}</tbody></table></div>`; }).join("") || `<p class="mute">Nenhum imóvel com esse filtro.</p>`;
+  document.querySelectorAll("#rv-lista td.cel").forEach((td) => { const go = () => { const i = td.dataset.i, n = Number(td.dataset.n); if (RV.aberto === i && RV.dur === n) RV.aberto = null; else { RV.aberto = i; RV.dur = n; } desenharRv(); };
+    td.onclick = go; td.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  document.querySelectorAll("#rv-lista [data-dur]").forEach((b) => b.onclick = () => { RV.dur = Number(b.dataset.dur); desenharRv(); });
+  const f = $("#rv-lista [data-fechar]"); if (f) f.onclick = () => { RV.aberto = null; desenharRv(); };
+}
+
 /* ---------- início ---------- */
 async function iniciar() {
   const { data: { session } } = await sb.auth.getSession();
@@ -724,7 +826,7 @@ async function iniciar() {
     S.from = de; S.noites = n; S.region = $("#f-reg").value; carregar();
   };
   $("#f-ir").onclick = () => { if (S.aba === "site") S.forcarSite = true; ir(); }; $("#f-reg").onchange = ir;
-  $("#ab-reg").onclick = () => { S.aba = "regiao"; carregar(); }; $("#ab-site").onclick = () => { S.aba = "site"; carregar(); };
+  $("#ab-reg").onclick = () => { S.aba = "regiao"; carregar(); }; $("#ab-site").onclick = () => { S.aba = "site"; carregar(); }; $("#ab-rv").onclick = () => { S.aba = "reveillon"; carregar(); };
   carregar();
 }
 iniciar();
