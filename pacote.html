@@ -71,6 +71,8 @@ td input.pct{width:72px;text-align:right}
 .seg{display:flex;height:16px;border-radius:4px;overflow:hidden;min-width:140px;background:var(--line)}
 .seg i{display:block;height:100%}
 [hidden]{display:none!important}
+.fch{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;max-width:110ch}
+.fch summary{cursor:pointer;font-weight:700;padding:6px 0}.fch ul{margin:2px 0 8px;padding-left:20px}.fch li{margin:5px 0;overflow-wrap:anywhere}
 .rv-reg{margin:20px 0 6px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 .rv-reg h3{margin:0;font-size:1.02rem}
 .rv table{table-layout:fixed;min-width:1040px}
@@ -758,9 +760,16 @@ const meio = (v) => { const a = v.filter((x) => x != null).sort((x, y) => x - y)
 const rvPromo = (x) => [2, 3, 4, 5].some((n) => x.cel[n]?.m?.promo);
 const rvFora = (x) => { const ms = [2, 3, 4, 5].map((n) => x.cel[n]?.m).filter(Boolean); return ms.length > 0 && ms.every((m) => m.est); };
 const rvUn = (L) => L.reduce((a, x) => a + Number(x.dias["2026-12-31"].a) - (x.repetida ? 1 : 0), 0);
+// unidades fechadas em 31/12 sem venda no próprio anúncio, com o motivo conferido na Stays
+function rvFechadas() {
+  const F = RV.fechadas; if (!F.length) return "";
+  const G = [["conferir", "Para conferir: podem virar estoque", true], ["hospede", "Contrato encerrado, mas com hóspede futuro", true], ["saiu", "Contrato encerrado ou imóvel parado", false], ["ocupada", "Já ocupadas ou anúncio repetido", false]];
+  return `<div class="fch"><b>${F.length} unidades fechadas em 31/12 sem venda no próprio anúncio</b> <span class="small mute">não entram nas unidades livres · conferido em ${fmtHora(F.map((x) => x.conferido_em).sort().pop())}</span>
+    ${G.map(([g, t, ab]) => { const L = F.filter((x) => x.grupo === g); return L.length ? `<details ${ab ? "open" : ""}><summary>${g === "conferir" || g === "hospede" ? `<span class="tag ${g === "conferir" ? "parcial" : "vendido"}">${L.length}</span>` : `<span class="tag">${L.length}</span>`} ${t}</summary><ul>${L.map((x) => `<li><b>${esc(x.nome)}</b> <span class="mute small">${esc(x.code)}${x.regiao ? " · " + esc(x.regiao) : ""}</span><br>${esc(x.motivo)}</li>`).join("")}</ul></details>` : ""; }).join("")}</div>`;
+}
 async function telaRv() {
   $("#corpo").innerHTML = `<p class="mute">Lendo os imóveis livres no Réveillon…</p>`;
-  try { const d = await api("rev_pacotes"); RV.hoje = d.hoje; RV.itens = d.itens; } catch (e) { $("#corpo").innerHTML = `<p class="msg">${esc(e.message)}</p>`; return; }
+  try { const d = await api("rev_pacotes"); RV.hoje = d.hoje; RV.itens = d.itens; RV.fechadas = d.fechadas || []; } catch (e) { $("#corpo").innerHTML = `<p class="msg">${esc(e.message)}</p>`; return; }
   for (const it of RV.itens) { it.cel = {}; for (const n of [2, 3, 4, 5]) it.cel[n] = rvCel(it, n); it.dif = meio([2, 3, 4, 5].map((n) => it.cel[n]?.dif)); }
   const regs = [...new Set(RV.itens.map((x) => x.regiao))].sort(), col = RV.itens.map((x) => x.coletado_em).filter(Boolean).sort().pop(), syn = RV.itens.map((x) => x.sync).filter(Boolean).sort()[0];
   if (RV.reg && !regs.includes(RV.reg)) RV.reg = "";
@@ -772,7 +781,7 @@ async function telaRv() {
       <button id="rv-ir">Atualizar preços</button></div>
     <p class="mute small" style="margin:0 0 4px;max-width:110ch"><b>${rvUn(RV.itens)} unidades livres em 31/12, em ${RV.itens.length} anúncios.</b> Um anúncio pode vender várias unidades iguais, e a unidade com dois anúncios conta uma vez só. <b>Valor em destaque</b> = total das diárias na Stays, sem limpeza. <b>Nosso</b> = total que o hóspede paga no Airbnb, com limpeza e descontos. <b>Diferença</b> = nosso contra a mediana dos concorrentes nas mesmas datas. Concorrente: mesmo número de quartos e de hóspedes, começando pelo mesmo endereço (até 150 m no mapa do Airbnb) e abrindo o raio só quando há menos de 3. Clique num valor para ver os anúncios.
       <br>Preços da Stays lidos desde ${syn ? fmtHora(syn) : "—"} · Airbnb coletado em ${col ? fmtHora(col) : "—"}.</p>
-    <div class="rv" id="rv-lista"></div>`;
+    ${rvFechadas()}<div class="rv" id="rv-lista"></div>`;
   $("#rv-f").value = RV.filtro; $("#rv-o").value = RV.ordem;
   $("#rv-reg").onchange = (e) => { RV.reg = e.target.value; desenharRv(); }; $("#rv-q").oninput = (e) => { RV.busca = e.target.value; desenharRv(); };
   $("#rv-f").onchange = (e) => { RV.filtro = e.target.value; desenharRv(); }; $("#rv-o").onchange = (e) => { RV.ordem = e.target.value; desenharRv(); };
