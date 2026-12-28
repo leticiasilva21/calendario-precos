@@ -73,6 +73,10 @@ td input.pct{width:72px;text-align:right}
 [hidden]{display:none!important}
 .fch{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0;max-width:110ch}
 .fch summary{cursor:pointer;font-weight:700;padding:6px 0}.fch ul{margin:2px 0 8px;padding-left:20px}.fch li{margin:5px 0;overflow-wrap:anywhere}
+.uh31{border:2px solid var(--bad);background:var(--bad-soft);border-radius:10px;padding:14px 16px;margin:12px 0 16px}
+.uh31 h3{margin:0 0 4px;color:var(--bad);font-size:1.1rem}
+tr.l31 td{background:var(--bad-soft)}tr.l31 td:first-child{box-shadow:inset 5px 0 0 var(--bad)}
+.selo31{display:inline-block;background:var(--bad);color:#fff;font-weight:700;font-size:.78rem;border-radius:6px;padding:3px 9px;margin-top:4px}
 .rv-reg{margin:20px 0 6px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
 .rv-reg h3{margin:0;font-size:1.02rem}
 .rv table{table-layout:fixed;min-width:1040px}
@@ -124,7 +128,7 @@ const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
 const qs = new URLSearchParams(location.search);
 const S = { user: null, from: qs.get("de") || (hoje() <= "2026-12-28" ? "2026-12-28" : hoje()), noites: Number(qs.get("noites") || 5),
-  region: qs.get("regiao") || "", aba: ["site", "reveillon"].includes(qs.get("aba")) ? qs.get("aba") : "regiao", dados: null, regioes: [], pct: {}, todos: false, salvando: false };
+  region: qs.get("regiao") || "", aba: ["site", "reveillon", "ultimahora"].includes(qs.get("aba")) ? qs.get("aba") : "regiao", dados: null, regioes: [], pct: {}, todos: false, salvando: false };
 
 async function api(action, body = {}) {
   const { data: { session } } = await sb.auth.getSession();
@@ -190,7 +194,7 @@ function editavel(im) { return im.livres > 0 && novos(im).atual > 0; } // noite 
 /* ---------- telas ---------- */
 function topo() {
   const ops = S.regioes.map((r) => `<option value="${esc(r)}" ${r === S.region ? "selected" : ""}>${esc(r)}</option>`).join("");
-  return `<div class="abas"><button id="ab-reg" class="${S.aba === "regiao" ? "on" : ""}">Por região</button><button id="ab-site" class="${S.aba === "site" ? "on" : ""}">Site: o que o hóspede vê</button><button id="ab-rv" class="${S.aba === "reveillon" ? "on" : ""}">Réveillon × mercado</button></div><div class="faixa" id="f-faixa">
+  return `<div class="abas"><button id="ab-reg" class="${S.aba === "regiao" ? "on" : ""}">Por região</button><button id="ab-site" class="${S.aba === "site" ? "on" : ""}">Site: o que o hóspede vê</button><button id="ab-rv" class="${S.aba === "reveillon" ? "on" : ""}">Réveillon × mercado</button><button id="ab-uh" class="${S.aba === "ultimahora" ? "on" : ""}">Última hora</button></div><div class="faixa" id="f-faixa">
     <label>Entrada <input type="date" id="f-de" value="${S.from}" min="${hoje()}"></label>
     <label>Noites <input type="number" id="f-n" value="${S.noites}" min="2" max="14" style="width:64px"></label>
     <span class="mute small" id="f-saida"></span>
@@ -204,9 +208,10 @@ async function carregar() {
   const qs2 = new URLSearchParams({ de: S.from, noites: S.noites }); if (S.region && S.aba !== "site") qs2.set("regiao", S.region); if (S.aba !== "regiao") qs2.set("aba", S.aba);
   history.replaceState(null, "", "?" + qs2);
   $("#f-reg-l").hidden = S.aba === "site"; $("#ab-reg").className = S.aba === "regiao" ? "on" : ""; $("#ab-site").className = S.aba === "site" ? "on" : "";
-  $("#ab-rv").className = S.aba === "reveillon" ? "on" : ""; $("#f-faixa").hidden = S.aba === "reveillon";
+  $("#ab-rv").className = S.aba === "reveillon" ? "on" : ""; $("#ab-uh").className = S.aba === "ultimahora" ? "on" : ""; $("#f-faixa").hidden = ["reveillon", "ultimahora"].includes(S.aba);
   $("#corpo").style.maxWidth = S.aba !== "regiao" ? "none" : "";
   if (S.aba === "reveillon") return telaRv();
+  if (S.aba === "ultimahora") return telaUh();
   if (S.aba === "site") { $("#f-saida").textContent = saidaTxt(); $("#f-sync").textContent = ""; return telaSite(); }
   $("#corpo").innerHTML = `<p class="mute">${S.region ? "Lendo preços e vagas direto da Stays (até 15 segundos)…" : "Carregando preços e ocupação…"}</p>`;
   $("#f-saida").textContent = saidaTxt();
@@ -732,6 +737,40 @@ async function liberarSite(ids) {
   catch (e) { alert(e.message); }
 }
 
+/* ---------- Última hora (28/12/2026) ---------- */
+// restrição lida no painel da Stays; situação de hoje, amanhã e 31/12 lida ao vivo
+const UH = { itens: [], reg: "", busca: "", filtro: "" };
+const uhRegra = (t, v) => t === "dia" ? `Exige ${v} dia${v > 1 ? "s" : ""} de antecedência` : v ? `Aceita até as ${v}h do dia` : "Não aceita reserva para o mesmo dia";
+const uhPara = (x) => `Para de vender o dia 31 em ${fmtD(x.para31)}, ${x.tipo === "hora" && x.valor ? `às ${x.valor}h` : "à 0h"}`;
+const UHT = { livre: ["Livre", "livre"], restricao: ["Livre, fechada pela restrição", "parcial"], ocupada: ["Ocupada", ""], bloqueada: ["Bloqueada", ""], preparacao: ["Dia de preparação", ""], fechada: ["Calendário fechado", ""] };
+const uhTag = (k) => `<span class="tag ${UHT[k][1]}">${UHT[k][0]}</span>`;
+async function telaUh() {
+  $("#corpo").innerHTML = `<p class="mute">Lendo calendários e reservas direto da Stays (até 40 segundos)…</p>`;
+  let d; try { d = await api("ultima_hora"); } catch (e) { if (S.aba === "ultimahora") $("#corpo").innerHTML = `<p class="msg">${esc(e.message)}</p>`; return; }
+  if (S.aba !== "ultimahora") return;
+  UH.itens = d.itens; UH.hoje = d.hoje;
+  const I = UH.itens, regs = [...new Set(I.map((x) => x.regiao))].sort(), n31 = I.filter((x) => x.livre31 && !x.desligada).length, nh = I.filter((x) => x.hoje === "restricao").length;
+  if (UH.reg && !regs.includes(UH.reg)) UH.reg = "";
+  $("#corpo").innerHTML = `${n31 ? `<div class="uh31"><h3>${n31} unidades livres em 31/12 vão parar de vender por causa da restrição</h3>Estão marcadas em vermelho e aparecem primeiro na lista. Para continuar vendendo no próprio dia, a restrição precisa ser desligada na Stays.</div>` : ""}
+    <div class="acoes" style="margin-top:0">
+      <label>Região <select id="uh-reg"><option value="">Todas (${I.length} unidades)</option>${regs.map((r) => `<option ${r === UH.reg ? "selected" : ""} value="${esc(r)}">${esc(r)} (${I.filter((x) => x.regiao === r).length})</option>`).join("")}</select></label>
+      <label>Buscar <input id="uh-q" type="search" placeholder="nome interno ou código" value="${esc(UH.busca)}"></label>
+      <label>Mostrar <select id="uh-f"><option value="">todas com restrição (${I.length})</option><option value="31">livres em 31/12 (${n31})</option><option value="hoje">livres hoje, fechadas pela restrição (${nh})</option></select></label>
+      <button id="uh-ir">Atualizar</button></div>
+    <p class="mute small" style="margin:0 0 8px;max-width:110ch">Unidade com dois anúncios aparece uma vez só. Hoje, amanhã e 31/12 são lidos ao vivo. A lista de quem tem a restrição foi lida no painel da Stays em ${d.lido_em ? fmtHora(d.lido_em) : "—"} e não se atualiza sozinha: unidade em que a restrição for ligada depois não aparece aqui.${d.falhas ? ` <b>${d.falhas} anúncio(s) não responderam agora e ficaram fora.</b>` : ""}<br>Para mudar: na Stays, abra o anúncio → Distribuição → Configurações sobre reservas.</p><div id="uh-lista"></div>`;
+  $("#uh-f").value = UH.filtro;
+  $("#uh-reg").onchange = (e) => { UH.reg = e.target.value; desenharUh(); }; $("#uh-q").oninput = (e) => { UH.busca = e.target.value; desenharUh(); };
+  $("#uh-f").onchange = (e) => { UH.filtro = e.target.value; desenharUh(); }; $("#uh-ir").onclick = telaUh; desenharUh();
+}
+function desenharUh() {
+  const q = UH.busca.trim().toLowerCase(), v31 = (x) => x.livre31 && !x.desligada, peso = (x) => v31(x) ? 0 : x.hoje === "restricao" ? 1 : 2;
+  const L = UH.itens.filter((x) => (!UH.reg || x.regiao === UH.reg) && (!q || (x.nome + " " + x.codes.join(" ")).toLowerCase().includes(q)) && (UH.filtro === "" || (UH.filtro === "31" ? v31(x) : x.hoje === "restricao")))
+    .sort((a, b) => peso(a) - peso(b) || a.regiao.localeCompare(b.regiao) || a.nome.localeCompare(b.nome));
+  $("#uh-lista").innerHTML = L.length ? `<div class="tbl"><table><thead><tr><th>Imóvel</th><th>Dia 31/12</th><th>Hoje</th><th>Amanhã</th><th>Restrição</th></tr></thead><tbody>${L.map((x) => `<tr class="${v31(x) ? "l31" : ""}"><td style="white-space:normal;overflow-wrap:anywhere;min-width:200px"><b>${esc(x.nome)}</b><br><span class="mute small">${esc(x.codes.join(" · "))} · ${esc(x.regiao)}</span></td>
+      <td style="white-space:normal;min-width:150px">${v31(x) ? `<b>LIVRE</b><br><span class="selo31">${uhPara(x)}</span>` : x.livre31 ? "Livre" : `<span class="mute">Não está livre</span>`}</td><td>${uhTag(x.hoje)}</td><td>${uhTag(x.amanha)}</td>
+      <td style="white-space:normal">${uhRegra(x.tipo, x.valor)}${x.desligada ? `<br><span class="tag livre">parece já desligada</span>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="mute">Nenhuma unidade com esse filtro.</p>`;
+}
+
 /* ---------- Réveillon × mercado (28/12/2026) ---------- */
 // preço = soma das diárias da Stays agora; comparação = total que o hóspede paga no Airbnb pelo nosso × mediana dos concorrentes iguais nas mesmas datas
 const RV = { itens: [], reg: "", busca: "", filtro: "", ordem: "regiao", aberto: null, dur: 3 };
@@ -787,6 +826,13 @@ async function telaRv() {
   $("#rv-f").onchange = (e) => { RV.filtro = e.target.value; desenharRv(); }; $("#rv-o").onchange = (e) => { RV.ordem = e.target.value; desenharRv(); };
   $("#rv-ir").onclick = telaRv; desenharRv();
 }
+// restrição de última hora: grupo com só parte restrita mostra a contagem, porque a unidade livre pode ser outra
+function rvRestr(x) {
+  const r = x.restr; if (!r) return "";
+  if (r.n < r.de) return `<br><span class="tag vendido">${r.n} de ${r.de} anúncios do grupo com restrição de última hora</span>`;
+  const p = r.tipo === "dia" ? maisD("2026-12-31", 1 - Math.max(1, r.valor)) : "2026-12-31";
+  return `<br><span class="selo31">${uhPara({ para31: p, tipo: r.tipo, valor: r.valor })}</span>`;
+}
 function rvCelHtml(it, n) {
   const c = it.cel[n], on = RV.aberto === it.sell_id && RV.dur === n;
   if (!c) return `<td class="mute small" style="border-left:1px solid var(--line)">sem ${n} noites livres</td>`;
@@ -813,7 +859,7 @@ function desenharRv() {
   $("#rv-lista").innerHTML = Object.keys(G).sort().map((r) => { const it = G[r].sort(ord), v = rvUn(it);
     return `<div class="rv-reg"><h3>${esc(r)}</h3><span class="small mute"><b>${v} ${v > 1 ? "unidades livres" : "unidade livre"}</b> em ${it.length} anúncio${it.length > 1 ? "s" : ""}</span>
       <span class="small mute">diferença típica: ${[2, 3, 4, 5].map((n) => { const d = meio(it.map((x) => x.cel[n]?.dif)); return `${n}n <b class="${d > 0.1 ? "msg" : difCls(d)}">${difTxt(d) || "—"}</b>`; }).join(" · ")}</span></div>
-      <div class="tbl"><table><colgroup><col style="width:28%"><col span="4"></colgroup><thead><tr><th>Imóvel</th><th>2 noites</th><th>3 noites</th><th>4 noites</th><th>5 noites</th></tr></thead><tbody>${it.map((x) => `<tr><td><span class="nm2">${esc(x.nome)}</span><div class="small mute">${esc(x.code)}${x.hospedes ? ` · ${x.quartos} quarto${x.quartos > 1 ? "s" : ""}, ${x.hospedes} hósp.` : ""}${Number(x.dias["2026-12-31"].a) > 1 ? ` · <b>${x.dias["2026-12-31"].a} unidades livres</b>` : ""}${x.repetida ? " · mesma unidade de outro anúncio" : ""}</div>${x.margem ? `<span class="tag margem">margem</span> ` : ""}${rvPromo(x) ? `<span class="tag parcial" title="O Airbnb mostra “Desconto oferecido pelo anfitrião” de 15%, somado ao desconto do pacote. O preço nosso já considera.">15% a mais no Airbnb</span> ` : ""}${rvFora(x) ? `<span class="tag vendido" title="O anúncio não apareceu na busca do Airbnb para essas datas, então o preço nosso é estimado.">não achado na busca do Airbnb</span>` : ""}</td>${[2, 3, 4, 5].map((n) => rvCelHtml(x, n)).join("")}</tr>${RV.aberto === x.sell_id ? rvDet(x) : ""}`).join("")}</tbody></table></div>`; }).join("") || `<p class="mute">Nenhum imóvel com esse filtro.</p>`;
+      <div class="tbl"><table><colgroup><col style="width:28%"><col span="4"></colgroup><thead><tr><th>Imóvel</th><th>2 noites</th><th>3 noites</th><th>4 noites</th><th>5 noites</th></tr></thead><tbody>${it.map((x) => `<tr class="${x.restr && x.restr.n === x.restr.de ? "l31" : ""}"><td><span class="nm2">${esc(x.nome)}</span><div class="small mute">${esc(x.code)}${x.hospedes ? ` · ${x.quartos} quarto${x.quartos > 1 ? "s" : ""}, ${x.hospedes} hósp.` : ""}${Number(x.dias["2026-12-31"].a) > 1 ? ` · <b>${x.dias["2026-12-31"].a} unidades livres</b>` : ""}${x.repetida ? " · mesma unidade de outro anúncio" : ""}</div>${x.margem ? `<span class="tag margem">margem</span> ` : ""}${rvPromo(x) ? `<span class="tag parcial" title="O Airbnb mostra “Desconto oferecido pelo anfitrião” de 15%, somado ao desconto do pacote. O preço nosso já considera.">15% a mais no Airbnb</span> ` : ""}${rvFora(x) ? `<span class="tag vendido" title="O anúncio não apareceu na busca do Airbnb para essas datas, então o preço nosso é estimado.">não achado na busca do Airbnb</span>` : ""}${rvRestr(x)}</td>${[2, 3, 4, 5].map((n) => rvCelHtml(x, n)).join("")}</tr>${RV.aberto === x.sell_id ? rvDet(x) : ""}`).join("")}</tbody></table></div>`; }).join("") || `<p class="mute">Nenhum imóvel com esse filtro.</p>`;
   document.querySelectorAll("#rv-lista td.cel").forEach((td) => { const go = () => { const i = td.dataset.i, n = Number(td.dataset.n); if (RV.aberto === i && RV.dur === n) RV.aberto = null; else { RV.aberto = i; RV.dur = n; } desenharRv(); };
     td.onclick = go; td.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
   document.querySelectorAll("#rv-lista [data-dur]").forEach((b) => b.onclick = () => { RV.dur = Number(b.dataset.dur); desenharRv(); });
@@ -836,7 +882,7 @@ async function iniciar() {
     S.from = de; S.noites = n; S.region = $("#f-reg").value; carregar();
   };
   $("#f-ir").onclick = () => { if (S.aba === "site") S.forcarSite = true; ir(); }; $("#f-reg").onchange = ir;
-  $("#ab-reg").onclick = () => { S.aba = "regiao"; carregar(); }; $("#ab-site").onclick = () => { S.aba = "site"; carregar(); }; $("#ab-rv").onclick = () => { S.aba = "reveillon"; carregar(); };
+  $("#ab-reg").onclick = () => { S.aba = "regiao"; carregar(); }; $("#ab-site").onclick = () => { S.aba = "site"; carregar(); }; $("#ab-rv").onclick = () => { S.aba = "reveillon"; carregar(); }; $("#ab-uh").onclick = () => { S.aba = "ultimahora"; carregar(); };
   carregar();
 }
 iniciar();
