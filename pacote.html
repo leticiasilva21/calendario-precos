@@ -227,10 +227,11 @@ async function carregar() {
 }
 
 function telaGeral() {
-  const d = S.dados;
+  const d = S.dados, n31 = d.datas.includes("2026-12-31") && d.resumo.some((r) => r.por_noite);
   const linhas = d.resumo.filter((r) => r.anuncios).map((r) => `<tr class="clic" data-r="${esc(r.region)}">
     <td>${esc(r.region)}</td>
     <td class="n"><b>${pctf(r.ocupacao)}</b><span class="bar"><i style="width:${Math.min(100, Math.round((r.ocupacao || 0) * 100))}%"></i></span></td>
+    ${n31 ? (() => { const x = (r.por_noite || []).find((z) => z.d === "2026-12-31"); return `<td class="n" title="${x ? `${x.vend} vendidas e ${x.livres} livres em 31/12` : ""}"><b>${x ? pctf(x.occ) : "—"}</b>${x ? `<div class="small mute">${x.livres} livre${x.livres === 1 ? "" : "s"}</div>` : ""}</td>`; })() : ""}
     ${(() => { const ly = r.ly && r.ly.occ_corte != null ? r.ly : null; if (!ly) return `<td class="n mute" title="nenhuma unidade de hoje operava no ano passado">—</td><td class="n mute">—</td><td class="n mute">—</td>`;
       const dif = r.ocupacao != null ? Math.round((r.ocupacao - ly.occ_corte) * 100) : null;
       return `<td class="n" title="mesmas noites do ano passado, com o que estava vendido até este mesmo dia do ano passado. Base: ${ly.unidades} unidades que temos hoje e que já operavam no Réveillon passado (unidades novas ficam fora para não diluir).">${pctf(ly.occ_corte)}<div class="small mute">base: ${ly.unidades} unid.</div></td>
@@ -242,11 +243,11 @@ function telaGeral() {
     <td class="n ${clsMerc(r.vs_mercado)}" title="${r.com_mercado} imóveis livres com mercado completo">${xMerc(r.vs_mercado)}</td>
     ${(() => { if (!r.livres && !r.parciais) return `<td class="n mute">—</td>`; const sg = sugere(r, r.vs_mercado, r.com_mercado > 0); return `<td class="n ${sg.pct < 0 ? "down" : sg.pct > 0 ? "up" : ""}" title="${esc(sg.motivos.join(" · "))}">${sg.pct > 0 ? "+" : ""}${sg.pct}%</td>`; })()}</tr>`).join("");
   $("#corpo").innerHTML = `${d.ly_erro ? `<p class="msg">Não consegui ler o ano passado agora (${esc(d.ly_erro)}). Clique em Atualizar.</p>` : ""}<div id="rev-ritmo" class="rev"><p class="mute">Carregando ritmo do Réveillon…</p></div><p class="mute small">Pacote de ${d.noites} noites: entrada ${fmtD(d.from)}, saída ${fmtD(d.saida)}. Clique numa região para ver os imóveis e aplicar desconto. <b>× mercado</b> = nosso pacote ÷ mediana do Airbnb para imóveis do mesmo bairro, quartos e hóspedes (004${d.mercado_sync ? ", lido em " + fmtHora(d.mercado_sync) : ""}); acima de 1,15× em laranja, abaixo de 0,85× em verde.</p>
-    <div class="tbl"><table><thead><tr><th>Região</th><th class="n" title="ocupação das noites do pacote, vendida até hoje">Ocupação hoje</th>
+    <div class="tbl"><table><thead><tr><th>Região</th><th class="n" title="média das noites do pacote: noites vendidas ÷ (vendidas + livres de verdade na Stays). Noite fechada no calendário não entra.">Ocupação hoje<div class="small">média das ${d.noites} noites</div></th>${n31 ? `<th class="n" title="só a noite de 31/12: vendidas ÷ (vendidas + livres)">Só 31/12</th>` : ""}
     <th class="n" title="mesmas noites do ano passado, vendidas até este mesmo dia do ano passado, só com as unidades de hoje que já operavam lá">Ano passado<div class="small">nesta mesma data</div></th>
     <th class="n" title="ocupação hoje − ano passado nesta mesma data (pontos percentuais)">Diferença</th>
     <th class="n" title="como o ano passado terminou nessas noites (mesmas unidades)">Ano passado<div class="small">final</div></th>
-    <th class="n">Noites vend. / cap.</th>
+    <th class="n" title="noites vendidas ÷ noites vendidas + livres">Noites vend. / vendáveis</th>
     <th class="n" title="livres nas noites todas do pacote">Livres</th><th class="n">Parciais</th><th class="n" title="nenhuma noite livre: vendido ou bloqueado">Sem vaga</th><th class="n">Pacote médio</th><th class="n" title="nosso pacote ÷ mediana do mercado do mesmo bairro, quartos e hóspedes (004, Airbnb)">× mercado</th>
     <th class="n" title="sugestão de reajuste da região: passe o mouse para ver o motivo; abra a região para ver por imóvel">Sugestão</th></tr></thead>
     <tbody>${linhas}</tbody></table></div>`;
@@ -281,10 +282,10 @@ async function ritmoReveillon() {
     <div class="card"><div class="k">Estoque livre (valor)</div><div class="v">${mil(estTot)}</div><div class="s">${n31.livres ?? "—"} unidades livres em 31/12 · preço no ar</div></div>
   </div>`;
   const linhasSt = st.map((x) => {
-    const occ = x.total ? (x.reservadas + x.proprietario) / x.total : 0;
+    const fech = x.fechadas || 0, occ = x.reservadas + x.livres ? x.reservadas / (x.reservadas + x.livres) : 0;
     const w = (v) => (100 * v / x.total).toFixed(1) + "%";
-    return `<tr><td>${fmtD(x.d)}</td><td class="n">${x.total}</td><td class="n">${x.reservadas}</td><td class="n">${x.proprietario}</td><td class="n">${x.bloqueadas}</td><td class="n"><b>${x.livres}</b></td>
-      <td class="n">${pctf(occ)}</td><td><div class="seg" title="reservadas ${x.reservadas} · proprietário ${x.proprietario} · bloqueadas ${x.bloqueadas} · livres ${x.livres}"><i style="width:${w(x.reservadas)};background:${COR.res}"></i><i style="width:${w(x.proprietario)};background:${COR.prop}"></i><i style="width:${w(x.bloqueadas)};background:${COR.bloq}"></i><i style="width:${w(x.livres)};background:${COR.livre}"></i></div></td>
+    return `<tr><td>${fmtD(x.d)}</td><td class="n">${x.total}</td><td class="n">${x.reservadas}</td><td class="n">${x.proprietario}</td><td class="n">${x.bloqueadas}</td><td class="n">${fech}</td><td class="n"><b>${x.livres}</b></td>
+      <td class="n">${pctf(occ)}</td><td><div class="seg" title="reservadas ${x.reservadas} · proprietário ${x.proprietario} · bloqueadas ${x.bloqueadas} · fechadas ${fech} · livres ${x.livres}"><i style="width:${w(x.reservadas)};background:${COR.res}"></i><i style="width:${w(x.proprietario)};background:${COR.prop}"></i><i style="width:${w(x.bloqueadas + fech)};background:${COR.bloq}"></i><i style="width:${w(x.livres)};background:${COR.livre}"></i></div></td>
       <td class="n">${brl(est[x.d])}</td></tr>`;
   }).join("");
   const ult30 = ritmo.slice(-30);
@@ -302,12 +303,12 @@ async function ritmoReveillon() {
         <div class="leg"><span><i style="background:${COR.venda}"></i>Vendido no dia</span><span><i style="background:${COR.canc}"></i>Cancelado no dia</span></div>
         <div class="graf" id="rev-graf"></div></div>
       <div><b>Unidades por noite</b>
-        <div class="leg"><span><i style="background:${COR.res}"></i>Reservadas</span><span><i style="background:${COR.prop}"></i>Proprietário</span><span><i style="background:${COR.bloq}"></i>Bloqueadas</span><span><i style="background:${COR.livre}"></i>Livres</span></div>
-        <div class="tbl"><table><thead><tr><th>Noite</th><th class="n">Unidades</th><th class="n">Reservadas</th><th class="n">Proprietário</th><th class="n">Bloqueadas</th><th class="n">Livres</th><th class="n">Ocupação</th><th></th><th class="n">Estoque (valor)</th></tr></thead><tbody>${linhasSt}</tbody></table></div></div>
+        <div class="leg"><span><i style="background:${COR.res}"></i>Reservadas</span><span><i style="background:${COR.prop}"></i>Proprietário</span><span><i style="background:${COR.bloq}"></i>Bloqueadas e fechadas</span><span><i style="background:${COR.livre}"></i>Livres</span></div>
+        <div class="tbl"><table><thead><tr><th>Noite</th><th class="n">Unidades</th><th class="n">Reservadas</th><th class="n">Proprietário</th><th class="n">Bloqueadas</th><th class="n" title="sem reserva, mas o calendário não vende: preparo, venda para o mesmo dia encerrada ou imóvel parado">Fechadas</th><th class="n">Livres</th><th class="n">Ocupação</th><th></th><th class="n">Estoque (valor)</th></tr></thead><tbody>${linhasSt}</tbody></table></div></div>
     </div>
     <details><summary class="mute">Dia a dia (últimos 30 dias)</summary>
       <div class="tbl" style="margin-top:8px;max-height:420px"><table><thead><tr><th>Dia</th><th class="n">Reservas</th><th class="n">Unid.-noites</th><th class="n">Valor vendido</th><th class="n">Cancel.</th><th class="n">Unid.-noites</th><th class="n">Valor cancelado</th><th class="n">Saldo</th><th class="n" title="soma do saldo desde o primeiro dia desta lista">Saldo acumulado</th></tr></thead><tbody>${linhasDia}</tbody></table></div></details>
-    <details><summary class="mute small">Como os números são contados</summary><p class="small mute">Valor = valor da hospedagem (sem limpeza) proporcional às noites de 28/12 a 01/01 de cada reserva. Vendido no dia conta as reservas criadas naquele dia, mesmo as que cancelaram depois; cancelado no dia usa a data da última alteração da reserva na Stays. Unidades = unidades físicas com contrato (sem margens de manobra e sem anúncios duplicados). Proprietário = reserva do proprietário ou bloqueio classificado como uso do proprietário. Bloqueadas = demais bloqueios e manutenções. Estoque = unidades livres × diária da estadia de 5 noites no preço que está no ar.</p></details>`;
+    <details><summary class="mute small">Como os números são contados</summary><p class="small mute">Valor = valor da hospedagem (sem limpeza) proporcional às noites de 28/12 a 01/01 de cada reserva. Vendido no dia conta as reservas criadas naquele dia, mesmo as que cancelaram depois; cancelado no dia usa a data da última alteração da reserva na Stays. Unidades = unidades físicas com contrato (sem margens de manobra e sem anúncios duplicados). Proprietário = reserva do proprietário ou bloqueio classificado como uso do proprietário. Bloqueadas = demais bloqueios e manutenções. Fechadas = sem reserva, mas o calendário da Stays não vende (preparo, venda para o mesmo dia encerrada, imóvel parado). Livres = vagas reais na Stays. Ocupação = reservadas ÷ (reservadas + livres). Estoque = unidades livres × diária da estadia de 5 noites no preço que está no ar.</p></details>`;
   graficoRitmo(ult30, R.hoje);
 }
 function graficoRitmo(rows, hojeD) {
