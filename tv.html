@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Réveillon ao vivo · Carpediem</title>
+<link rel="icon" href="icone.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,600;6..12,700;6..12,800;6..12,900&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+/* 1rem = 10px numa TV de 1920×1080; tudo cresce ou encolhe junto com a tela */
+html{font-size:min(calc(100vw/192),calc(100vh/108))}
+:root{--navy:#16294F;--orange:#F26B2E;--orange-esc:#E4591B;--soft:#FDEEE6;--panel:#F5F6F9;--line:#DDE1EA;--mute:#5F6676;--ok:#1D7A46;--bad:#B3261E;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--navy);font-family:"Nunito Sans",system-ui,sans-serif;font-weight:700;overflow:hidden}
+button,input{font:inherit}
+.tela{height:100vh;display:grid;grid-template-columns:41rem minmax(0,1fr)}
+aside{background:var(--panel);border-right:.1rem solid var(--line);padding:2.6rem 3rem 2.2rem;display:flex;flex-direction:column;gap:2rem;min-height:0}
+aside img{width:27rem;margin:-1.6rem 0 -1.4rem -2.4rem;mix-blend-mode:multiply}
+.conta{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.conta div{border-radius:1.4rem;padding:1.2rem 1.6rem 1.4rem;background:#fff;border:.1rem solid var(--line)}
+.conta b{display:block;font-size:7.6rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.conta span{font-size:2rem;font-weight:800}
+.conta .v{background:var(--orange-esc);border-color:var(--orange-esc);color:#fff}
+.prog{height:1.4rem;border-radius:1rem;background:#fff;border:.1rem solid var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--orange);transition:width .8s}
+.pracas{display:flex;flex-direction:column;gap:.5rem}
+.pracas button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:2.1rem;font-weight:700;padding:.7rem 1.4rem;border-radius:1rem;gap:1rem}
+.pracas button b{font-weight:900;font-size:2.4rem;font-variant-numeric:tabular-nums}
+.pracas button.on{background:var(--navy);color:#fff}
+.pracas button:focus-visible,.ctl button:focus-visible{outline:.3rem solid var(--orange);outline-offset:.2rem}
+.ult{flex:1;min-height:0;overflow:hidden}
+.ult h2{font-size:2rem;font-weight:900;margin:0 0 .8rem;color:var(--orange-esc)}
+.ult p{margin:0 0 .8rem;font-size:2rem;line-height:1.2;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ult small{display:block;font-size:1.6rem;color:var(--mute);font-weight:700}
+.stat{font-size:1.6rem;color:var(--mute);display:flex;align-items:center;gap:.8rem}
+.stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
+.stat.mal{color:var(--bad);font-weight:800}.stat.mal i{background:var(--bad)}
+main{padding:2.6rem 3rem 2.2rem;display:flex;flex-direction:column;gap:2rem;min-width:0;min-height:0}
+.cab{display:flex;align-items:flex-end;justify-content:space-between;gap:2rem}
+.cab h1{margin:0;font-size:5.4rem;font-weight:900;line-height:1;letter-spacing:-.02em}
+.cab p{margin:.8rem 0 0;font-size:2.2rem;color:var(--mute)}
+.hora{font-size:5.4rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.grade{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4rem;--k:1}
+.im{border:.2rem solid var(--line);border-radius:1.6rem;padding:1.2rem 1.8rem;display:flex;flex-direction:column;justify-content:center;gap:calc(.7rem*var(--k));min-width:0;min-height:0;background:#fff;overflow:hidden}
+.im .n{font-size:calc(3.6rem*var(--k));font-weight:900;line-height:1.08;letter-spacing:-.01em;text-wrap:balance}
+.im .n.g{font-size:calc(2.95rem*var(--k))}
+.im .d{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;font-size:calc(2.4rem*var(--k));color:var(--mute);white-space:nowrap}
+.im .d b{font-size:calc(3.2rem*var(--k));font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums}
+.im.vendido{background:var(--orange-esc);border-color:var(--orange-esc);color:#fff}
+.im.vendido .d,.im.vendido .d b{color:#fff}
+.im.pre{background:var(--soft);border-color:var(--orange);border-style:dashed}.im.pre .d b{color:var(--orange-esc)}
+.im.bloqueado,.im.fora,.im.erro{background:var(--panel)}.im.bloqueado .n,.im.fora .n,.im.erro .n,.im.bloqueado .d b,.im.fora .d b,.im.erro .d b{color:var(--mute)}
+.pe{display:flex;align-items:center;justify-content:space-between;gap:2rem;font-size:1.7rem;color:var(--mute)}
+.pts{display:flex;gap:.8rem}.pts i{width:3.4rem;height:.8rem;border-radius:1rem;background:var(--line)}.pts i.on{background:var(--orange)}
+.ctl{display:flex;gap:1rem}
+.ctl button{border:.1rem solid var(--line);background:#fff;color:var(--navy);border-radius:.9rem;padding:.6rem 1.4rem;font-size:1.6rem;cursor:pointer}
+.ctl button:hover{border-color:var(--orange)}
+.festa{position:fixed;inset:0;background:var(--orange-esc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4rem;padding:6rem;z-index:5;animation:entra .35s ease-out}
+.festa em{font-style:normal;font-size:16rem;font-weight:900;line-height:1;letter-spacing:-.03em}
+.festa b{font-size:8.4rem;font-weight:900;line-height:1.05;text-wrap:balance}
+.festa span{font-size:3.8rem;font-weight:800}
+@keyframes entra{from{opacity:0;transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.festa{animation:none}.prog i{transition:none}}
+.parado{cursor:none}
+.login{min-height:100vh;display:grid;place-items:center;font-size:16px;padding:20px}
+.login form{display:flex;flex-direction:column;gap:14px;width:min(360px,100%)}
+.login img{width:240px;margin-left:-22px}.login h1{margin:0;font-size:26px}
+.login label{display:flex;flex-direction:column;gap:5px}
+.login input{padding:11px 12px;border:1px solid #9aa1ae;border-radius:9px;color:var(--navy)}
+.login button{background:var(--orange-esc);color:#fff;border:0;border-radius:9px;padding:12px;font-weight:800;cursor:pointer}
+.login .msg{color:var(--bad)}.login a{color:var(--navy);font-size:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const SUPA = "https://ucavfotyciwnqwurzjny.supabase.co";
+const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVjYXZmb3R5Y2l3bnF3dXJ6am55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5NzUzNjYsImV4cCI6MjA3MzU1MTM2Nn0.nE_W8wZZvJfzlvhP83ge1J0ooS3EcFVSlQYK28eTGU0";
+const sb = supabase.createClient(SUPA, ANON, { auth: { persistSession: true, detectSessionInUrl: true, storageKey: "calendario-precos-auth" } });
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dm = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
+const hm = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Fortaleza" });
+const PRACAS = ["Recife", "Litoral de Pernambuco", "Paraíba", "Ceará", "Alagoas e Bahia", "Outras praças"];
+const ORDEM = { livre: 0, pre: 1, vendido: 2, bloqueado: 3, fora: 3, erro: 3 };
+const POR_TELA = 18, SEG = 12;
+let D = null, ant = null, pag = 0, pausado = false, relogio = 0, fila = [], festa = false, montado = false, lendo = false;
+
+function telaLogin(aviso) {
+  montado = false; D = null; ant = null;
+  $("#app").innerHTML = `<div class="login"><form id="f"><img src="logo.png" alt="Carpediem Homes"><h1>Réveillon ao vivo</h1>
+    <span>Entre com o e-mail e a senha do Calendário de Preços.</span>
+    <label>E-mail<input id="le" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="ls" type="password" autocomplete="current-password" required></label>
+    <button>Entrar</button><span class="msg" role="alert">${esc(aviso || "")}</span><a href="./">Primeiro acesso ou esqueci minha senha</a></form></div>`;
+  $("#f").onsubmit = async (e) => {
+    e.preventDefault(); const b = $("#f button"); b.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $("#le").value.trim().toLowerCase(), password: $("#ls").value });
+    b.disabled = false;
+    if (error) $(".msg").textContent = /invalid/i.test(error.message) ? "E-mail ou senha incorretos." : "Não consegui entrar agora."; else ler();
+  };
+}
+function montar() {
+  if (montado) return; montado = true;
+  $("#app").innerHTML = `<div class="tela"><aside><img src="logo.png" alt="Carpediem Homes">
+    <div class="conta"><div><b id="c-l"></b><span>disponíveis</span></div><div class="v"><b id="c-v"></b><span>vendidos</span></div></div>
+    <div class="prog"><i id="prog"></i></div><nav class="pracas" id="pr"></nav><section class="ult" id="ult"></section><div class="stat" id="stat"></div></aside>
+    <main><div class="cab"><div><h1 id="tit"></h1><p id="sub"></p></div><div class="hora" id="hora"></div></div><div class="grade" id="gr"></div>
+    <div class="pe"><div class="pts" id="pts"></div><span>Diárias da estadia mais longa, até 04/01. Limpeza à parte.</span><div class="ctl"><button id="b-p">Pausar</button><button id="b-f">Tela cheia</button></div></div></main></div>`;
+  $("#b-p").onclick = () => { pausado = !pausado; relogio = 0; $("#b-p").textContent = pausado ? "Continuar" : "Pausar"; };
+  $("#b-f").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+}
+function telas() {
+  const T = [];
+  for (const p of PRACAS) {
+    const L = D.itens.filter((x) => x.praca === p).sort((a, b) => ORDEM[a.st] - ORDEM[b.st] || a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }));
+    const n = Math.ceil(L.length / POR_TELA), t = Math.ceil(L.length / (n || 1) / 3) * 3;
+    for (let i = 0; i < n; i++) T.push({ p, i: i + 1, n, L: L.slice(i * t, (i + 1) * t), todos: L });
+  }
+  return T;
+}
+function cartao(x) {
+  const per = x.de ? `${dm(x.de)} a ${dm(x.ate)}` : "";
+  const [a, b] = x.st === "livre" ? [per, "R$ " + x.valor.toLocaleString("pt-BR")] : x.st === "vendido" ? [per, "VENDIDO"] : x.st === "pre" ? [per, "Pré-reserva"]
+    : x.st === "bloqueado" ? ["", "Bloqueado"] : x.st === "fora" ? ["", "Sem venda agora"] : ["", "Sem leitura"];
+  return `<article class="im ${x.st}"><div class="n${x.nome.length > 21 ? " g" : ""}">${esc(x.nome)}</div><div class="d"><span>${a}</span><b>${b}</b></div></article>`;
+}
+function pintar() {
+  if (!D) return; montar();
+  const n = (s, L = D.itens) => L.filter((x) => x.st === s).length, T = telas(); pag = (pag + T.length) % T.length; const t = T[pag];
+  $("#c-l").textContent = n("livre"); $("#c-v").textContent = n("vendido");
+  $("#prog").style.width = 100 * n("vendido") / Math.max(1, n("vendido") + n("livre") + n("pre")) + "%";
+  $("#pr").innerHTML = PRACAS.filter((p) => T.some((x) => x.p === p)).map((p) => `<button data-p="${p}" class="${p === t.p ? "on" : ""}">${p}<b>${n("livre", D.itens.filter((x) => x.praca === p))}</b></button>`).join("");
+  $("#pr").querySelectorAll("button").forEach((b) => b.onclick = () => { pag = T.findIndex((x) => x.p === b.dataset.p); relogio = 0; pintar(); });
+  const V = D.itens.filter((x) => x.st === "vendido").sort((a, b) => (b.em || "").localeCompare(a.em || ""));
+  $("#ult").innerHTML = V.length ? `<h2>Últimas vendas</h2>` + V.slice(0, 4).map((x) => `<p>${esc(x.nome)}<small>${[x.em ? "às " + hm(x.em) : "", x.canal, dm(x.de) + " a " + dm(x.ate)].filter(Boolean).join(" · ")}</small></p>`).join("") : "";
+  $("#tit").textContent = t.p; const l = n("livre", t.todos), v = n("vendido", t.todos);
+  $("#sub").textContent = `${l} ${l === 1 ? "disponível" : "disponíveis"} e ${v} ${v === 1 ? "vendido" : "vendidos"}` + (t.n > 1 ? ` · tela ${t.i} de ${t.n}` : "");
+  const lin = Math.max(3, Math.ceil(t.L.length / 3)), g = $("#gr"); g.style.gridTemplateRows = `repeat(${lin},minmax(0,1fr))`; g.style.setProperty("--k", lin <= 3 ? 1.35 : lin === 4 ? 1.2 : lin === 5 ? 1.08 : 1);
+  g.innerHTML = t.L.map(cartao).join(""); $("#pts").innerHTML = T.map((_, i) => `<i class="${i === pag ? "on" : ""}"></i>`).join(""); status();
+}
+function status() {
+  if (!D || !montado) return; $("#hora").textContent = hm(new Date().toISOString());
+  const mal = Date.now() - Date.parse(D.at) > 4 * 60000; $("#stat").className = "stat" + (mal ? " mal" : "");
+  $("#stat").innerHTML = `<i></i>${mal ? "Sem atualizar desde " : "Atualizado às "}${hm(D.at)}`;
+}
+function comemorar() {
+  if (festa || !fila.length) return; festa = true; const x = fila.shift(), e = document.createElement("div"); e.className = "festa"; e.setAttribute("role", "status");
+  e.innerHTML = `<em>Vendido!</em><b>${esc(x.nome)}</b><span>${[x.praca, dm(x.de) + " a " + dm(x.ate), x.canal].filter(Boolean).join(" · ")}</span>`;
+  document.body.append(e); setTimeout(() => { e.remove(); festa = false; comemorar(); }, 7000);
+}
+function receber(d) {
+  if (ant) for (const x of d.itens) if (x.st === "vendido" && ant[x.k] !== "vendido") fila.push(x);
+  ant = Object.fromEntries(d.itens.map((x) => [x.k, x.st])); D = d; pintar(); comemorar();
+}
+async function ler() {
+  if (lendo) return; lendo = true;
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) return telaLogin();
+    if (!D) $("#app").innerHTML = `<div class="login"><div><img src="logo.png" alt="Carpediem Homes"><p>Lendo a Stays. Leva uns 15 segundos.</p></div></div>`;
+    const r = await fetch(SUPA + "/functions/v1/painel-reveillon", { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(90000) });
+    if (r.status === 401) return telaLogin("Entre de novo com seu e-mail da Carpediem.");
+    if (!r.ok) throw new Error(r.status); receber(await r.json());
+  } catch (e) { console.error(e); if (!D) $("#app").innerHTML = `<div class="login"><div><img src="logo.png" alt="Carpediem Homes"><p>Não consegui ler a Stays. Tento de novo em 1 minuto.</p></div></div>`; else status(); }
+  finally { lendo = false; }
+}
+setInterval(() => { status(); if (D && montado && !pausado && !festa && ++relogio >= SEG) { relogio = 0; pag++; pintar(); } }, 1000);
+setInterval(() => { if (!$("#f")) ler(); }, 60000);
+addEventListener("keydown", (e) => { if (!D || $("#f")) return; if (e.key === "ArrowRight" || e.key === "ArrowLeft") { pag += e.key === "ArrowRight" ? 1 : -1; relogio = 0; pintar(); } });
+let rato; addEventListener("mousemove", () => { document.body.classList.remove("parado"); clearTimeout(rato); rato = setTimeout(() => { if (montado) document.body.classList.add("parado"); }, 4000); });
+const acesa = () => navigator.wakeLock?.request("screen").catch(() => {}); acesa(); document.addEventListener("visibilitychange", () => { if (!document.hidden) { acesa(); if (!$("#f")) ler(); } });
+ler();
+</script>
+</body>
+</html>
