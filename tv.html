@@ -174,7 +174,7 @@ function status() {
   $("#stat").innerHTML = `<i></i>${mal ? "Sem atualizar desde " : "Atualizado às "}${hm(D.at)}`;
 }
 // som de venda, 1 segundo, feito na hora: "moedas" (punhado caindo), "caixa" (tchá-tchim) ou "cofrinho"
-const SOM = "moedas";
+const SOM = "caixa";
 function caixa(c, t0, tipo = SOM) {
   const m = c.createGain(), k = c.createDynamicsCompressor(), fim = c.createGain(); m.gain.value = 1.5; m.connect(k); k.connect(fim); fim.connect(c.destination);
   fim.gain.setValueAtTime(1, t0); fim.gain.setValueAtTime(1, t0 + .8); fim.gain.linearRampToValueAtTime(0, t0 + 1);
