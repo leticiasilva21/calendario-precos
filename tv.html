@@ -31,8 +31,10 @@ aside img{width:27rem;margin:-1.6rem 0 -1.4rem -2.4rem;mix-blend-mode:multiply}
 .pracas button.on{background:var(--navy);color:#fff}
 .pracas button:focus-visible,.ctl button:focus-visible{outline:.3rem solid var(--orange);outline-offset:.2rem}
 .ult{flex:1;min-height:0;overflow:hidden}
-.ult h2{font-size:2rem;font-weight:900;margin:0 0 .8rem;color:var(--orange-esc)}
-.ult p{margin:0 0 .8rem;font-size:2rem;line-height:1.2;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ult h2,.ult p{display:flex;justify-content:space-between;align-items:baseline;gap:1.2rem;margin:0}
+.ult h2{font-size:1.9rem;font-weight:900;color:var(--orange-esc);padding-bottom:.6rem}
+.ult p{font-size:2rem;line-height:1.2;font-weight:800;padding:.7rem 0;border-top:.1rem solid var(--line)}
+.ult p span{min-width:0}.ult p b{font-weight:900;flex:none}
 .ult small{display:block;font-size:1.6rem;color:var(--mute);font-weight:700}
 .stat{font-size:1.6rem;color:var(--mute);display:flex;align-items:center;gap:.8rem}
 .stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
@@ -50,6 +52,7 @@ main{padding:2.6rem 3rem 2.2rem;display:flex;flex-direction:column;gap:2rem;min-
 .im .d b{font-size:calc(3.2rem*var(--k));font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums}
 .im.vendido{background:var(--orange-esc);border-color:var(--orange-esc);color:#fff}
 .im.vendido .d,.im.vendido .d b{color:#fff}
+.im.vendido strong{font-weight:900}
 .im.pre{background:var(--soft);border-color:var(--orange);border-style:dashed}.im.pre .d b{color:var(--orange-esc)}
 .im.bloqueado,.im.fora,.im.erro{background:var(--panel)}.im.bloqueado .n,.im.fora .n,.im.erro .n,.im.bloqueado .d b,.im.fora .d b,.im.erro .d b{color:var(--mute)}
 .pe{display:flex;align-items:center;justify-content:space-between;gap:2rem;font-size:1.7rem;color:var(--mute)}
@@ -123,7 +126,7 @@ function telas() {
 }
 function cartao(x) {
   const per = x.de ? `${dm(x.de)} a ${dm(x.ate)}` : "";
-  const [a, b] = x.st === "livre" ? [per, "R$ " + x.valor.toLocaleString("pt-BR")] : x.st === "vendido" ? [per, "VENDIDO"] : x.st === "pre" ? [per, "Pré-reserva"]
+  const [a, b] = x.st === "livre" ? [per, "R$ " + x.valor.toLocaleString("pt-BR")] : x.st === "vendido" ? ["<strong>VENDIDO</strong>", esc(x.canal)] : x.st === "pre" ? [per, "Pré-reserva"]
     : x.st === "bloqueado" ? ["", "Bloqueado"] : x.st === "fora" ? ["", "Sem venda agora"] : ["", "Sem leitura"];
   return `<article class="im ${x.st}"><div class="n${x.nome.length > 21 ? " g" : ""}">${esc(x.nome)}</div><div class="d"><span>${a}</span><b>${b}</b></div></article>`;
 }
@@ -135,7 +138,7 @@ function pintar() {
   $("#pr").innerHTML = PRACAS.filter((p) => T.some((x) => x.p === p)).map((p) => `<button data-p="${p}" class="${p === t.p ? "on" : ""}">${p}<b>${n("livre", D.itens.filter((x) => x.praca === p))}</b></button>`).join("");
   $("#pr").querySelectorAll("button").forEach((b) => b.onclick = () => { pag = T.findIndex((x) => x.p === b.dataset.p); relogio = 0; pintar(); });
   const V = D.itens.filter((x) => x.st === "vendido").sort((a, b) => (b.em || "").localeCompare(a.em || ""));
-  $("#ult").innerHTML = V.length ? `<h2>Últimas vendas</h2>` + V.slice(0, 4).map((x) => `<p>${esc(x.nome)}<small>${[x.em ? "às " + hm(x.em) : "", x.canal, dm(x.de) + " a " + dm(x.ate)].filter(Boolean).join(" · ")}</small></p>`).join("") : "";
+  $("#ult").innerHTML = V.length ? `<h2><span>Últimas vendas</span><span>Canal</span></h2>` + V.slice(0, 5).map((x) => `<p><span>${esc(x.nome)}<small>${[x.em ? "às " + hm(x.em) : "", dm(x.de) + " a " + dm(x.ate)].filter(Boolean).join(" · ")}</small></span><b>${esc(x.canal)}</b></p>`).join("") : "";
   $("#tit").textContent = t.p; const l = n("livre", t.todos), v = n("vendido", t.todos);
   $("#sub").textContent = `${l} ${l === 1 ? "disponível" : "disponíveis"} e ${v} ${v === 1 ? "vendido" : "vendidos"}` + (t.n > 1 ? ` · tela ${t.i} de ${t.n}` : "");
   const lin = Math.max(3, Math.ceil(t.L.length / 3)), g = $("#gr"); g.style.gridTemplateRows = `repeat(${lin},minmax(0,1fr))`; g.style.setProperty("--k", lin <= 3 ? 1.35 : lin === 4 ? 1.2 : lin === 5 ? 1.08 : 1);
@@ -148,7 +151,7 @@ function status() {
 }
 function comemorar() {
   if (festa || !fila.length) return; festa = true; const x = fila.shift(), e = document.createElement("div"); e.className = "festa"; e.setAttribute("role", "status");
-  e.innerHTML = `<em>Vendido!</em><b>${esc(x.nome)}</b><span>${[x.praca, dm(x.de) + " a " + dm(x.ate), x.canal].filter(Boolean).join(" · ")}</span>`;
+  e.innerHTML = `<em>Vendido!</em><b>${esc(x.nome)}</b><span>${[x.praca, dm(x.de) + " a " + dm(x.ate), x.canal && "via " + x.canal].filter(Boolean).join(" · ")}</span>`;
   document.body.append(e); setTimeout(() => { e.remove(); festa = false; comemorar(); }, 7000);
 }
 function receber(d) {
