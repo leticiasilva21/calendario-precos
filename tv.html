@@ -15,32 +15,31 @@ html{font-size:min(calc(100vw/192),calc(100vh/108))}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#fff;color:var(--navy);font-family:"Nunito Sans",system-ui,sans-serif;font-weight:700;overflow:hidden}
 button,input{font:inherit}
-.tela{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;padding:1rem 2.2rem .8rem;gap:.8rem}
-.cab{display:flex;align-items:center;gap:3.6rem}
-.cab img{width:21rem;margin:-1.6rem 0 -1.6rem -1.8rem}
-.cab h1{margin:0;font-size:3.4rem;font-weight:900;letter-spacing:-.02em;flex:1;white-space:nowrap}
-.cab p{margin:0;font-size:2.2rem;font-weight:800;display:flex;align-items:baseline;gap:.9rem}
-.cab p b{font-size:4.8rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.tela{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:1.2rem 2.6rem 1.4rem;gap:1rem}
+.cab{display:flex;align-items:center;gap:3.4rem;white-space:nowrap}
+.cab img{width:22rem;margin:-1.6rem 0 -1.6rem -1.9rem}
+.cab p{margin:0;font-size:2.4rem;font-weight:800;display:flex;align-items:baseline;gap:.9rem}
+.cab p b{font-size:5.2rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .cab .v{color:var(--orange-esc)}
-.hora{font-size:3.6rem;font-weight:900;font-variant-numeric:tabular-nums}
-.listas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.2rem;min-height:0}
-.li{display:grid;min-height:0}
-.ln{display:grid;grid-template-columns:minmax(0,1fr) 13.4rem 13.8rem;align-items:center;gap:.6rem;padding:0 .9rem;font-size:2.15rem;line-height:1.15;border-bottom:.1rem solid var(--line);white-space:nowrap;min-height:0}
-.ln span{overflow:hidden;text-overflow:ellipsis}
-.ln .n{font-weight:800}.ln .n.x{font-size:1.88rem}.ln .p{font-size:2rem;color:var(--mute);font-variant-numeric:tabular-nums}
-.ln .r{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
-.ln.g{background:var(--navy);color:#fff;grid-template-columns:1fr auto;font-weight:900;border:0}
-.ln.g small{font-size:1.8rem;font-weight:800}
-.ln.vendido{background:var(--orange-esc);color:#fff;border-bottom-color:#fff}.ln.vendido .p{color:#fff;font-weight:900}
-.ln.pre{background:var(--soft)}
-.ln.bloqueado,.ln.fora,.ln.erro{background:var(--panel);color:var(--mute)}
-.pe{display:flex;align-items:center;gap:3rem;font-size:1.8rem;color:var(--mute);white-space:nowrap}
-.ult{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--navy);font-size:2.1rem;font-weight:800}.ult b{color:var(--orange-esc);font-weight:900}
-.stat{display:flex;align-items:center;gap:.8rem}.stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
+.ult{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:2.3rem;font-weight:800}.ult b{color:var(--orange-esc);font-weight:900}
+.hora{font-size:3.8rem;font-weight:900;font-variant-numeric:tabular-nums}
+.stat{display:flex;align-items:center;gap:.7rem;font-size:1.6rem;color:var(--mute)}.stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
 .stat.mal{color:var(--bad);font-weight:800}.stat.mal i{background:var(--bad)}
-.ctl{display:flex;gap:1rem}
-.ctl button{border:.1rem solid var(--line);background:#fff;color:var(--navy);border-radius:.9rem;padding:.5rem 1.3rem;font-size:1.6rem;cursor:pointer}
+.ctl button{border:.1rem solid var(--line);background:#fff;color:var(--navy);border-radius:.9rem;padding:.5rem 1.2rem;font-size:1.6rem;cursor:pointer}
 .ctl button:hover{border-color:var(--orange)}.ctl button:focus-visible{outline:.3rem solid var(--orange)}
+.listas{--f:3rem;font-size:var(--f);column-count:2;column-gap:4rem;column-fill:auto;min-height:0;height:100%;overflow:hidden;line-height:1.16}
+.gr{break-inside:avoid;break-after:avoid;color:var(--orange-esc);font-weight:900;font-size:.78em;padding:.42em .5em .1em;border-bottom:.3rem solid var(--navy);color:var(--navy);display:flex;justify-content:space-between}
+.pd{break-inside:avoid;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;column-gap:.7em;padding:.13em .5em;border-bottom:.1rem solid var(--line)}
+.pd .n{font-weight:900;white-space:nowrap}
+.pd .u{display:flex;flex-wrap:wrap;gap:.06em .55em;font-weight:700;font-variant-numeric:tabular-nums}
+.pd .u span{white-space:nowrap}
+.pd .u .vendido{background:var(--orange-esc);color:#fff;font-weight:900;border-radius:.25em;padding:0 .3em}
+.pd .u .vendido small,.pd.vendido small{font-size:.76em;font-weight:800;margin-left:.35em}
+.pd .u .pre{background:var(--soft);border-radius:.25em;padding:0 .3em}
+.pd .u .bloqueado,.pd .u .fora,.pd .u .erro{color:#8A91A0;text-decoration:line-through}
+.pd .r{font-weight:900;white-space:nowrap;font-size:.86em;font-variant-numeric:tabular-nums}
+.pd.vendido{background:var(--orange-esc);color:#fff;border-bottom-color:#fff}
+.pd.off{color:#737A8A;background:var(--panel)}
 .festa{position:fixed;inset:0;background:var(--orange-esc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4rem;padding:6rem;z-index:5;animation:entra .35s ease-out}
 .festa em{font-style:normal;font-size:16rem;font-weight:900;line-height:1;letter-spacing:-.03em}
 .festa b{font-size:8.4rem;font-weight:900;line-height:1.05;text-wrap:balance}
@@ -86,37 +85,38 @@ function telaLogin(aviso) {
 }
 function montar() {
   if (montado) return; montado = true;
-  $("#app").innerHTML = `<div class="tela"><header class="cab"><img src="logo.png" alt="Carpediem Homes"><h1>Réveillon</h1>
-    <p><b id="c-l"></b>disponíveis</p><p class="v"><b id="c-v"></b>vendidos</p><div class="hora" id="hora"></div></header>
-    <div class="listas" id="gr"></div>
-    <footer class="pe"><div class="ult" id="ult"></div><span>Diárias da maior estadia até 04/01, sem limpeza</span><div class="stat" id="stat"></div><div class="ctl"><button id="b-f">Tela cheia</button></div></footer></div>`;
+  $("#app").innerHTML = `<div class="tela"><header class="cab"><img src="logo.png" alt="Carpediem Homes">
+    <p><b id="c-l"></b>disponíveis</p><p class="v"><b id="c-v"></b>vendidos</p><div class="ult" id="ult"></div><div class="stat" id="stat"></div><div class="ctl"><button id="b-f">Tela cheia</button></div><div class="hora" id="hora"></div></header>
+    <div class="listas" id="gr"></div></div>`;
   $("#b-f").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 }
-// lista corrida: todas as praças numa tela só, em 3 colunas, sem troca de tela
-function linhas() {
-  const L = [];
-  for (const p of PRACAS) {
-    const X = D.itens.filter((x) => x.praca === p).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true })); if (!X.length) continue;
-    const l = X.filter((x) => x.st === "livre").length;
-    L.push({ g: 1, h: `<div class="ln g"><span>${p}</span><small>${l} ${l === 1 ? "disponível" : "disponíveis"}</small></div>` }, ...X.map((x) => ({ h: linha(x) })));
+// uma linha por prédio: nome uma vez só e os apartamentos ao lado; tudo numa tela, sem troca
+const SOZINHO = { pre: "Pré-reserva", bloqueado: "Bloqueado", fora: "Sem venda agora", erro: "Sem leitura" };
+function predios(p) {
+  const M = new Map();
+  for (const x of D.itens.filter((x) => x.praca === p).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }))) {
+    const m = /^(.*\S)\s+(\S*\d\S*(?: PCD)?)$/.exec(x.nome), k = m ? m[1] : x.nome; if (!M.has(k)) M.set(k, []); M.get(k).push({ ...x, un: m ? m[2] : "" });
   }
-  return L;
+  return [...M];
 }
-function linha(x) {
-  const per = x.de ? `${dm(x.de)} a ${dm(x.ate)}` : "";
-  const [a, b] = x.st === "livre" ? [per, "R$ " + x.valor.toLocaleString("pt-BR")] : x.st === "vendido" ? ["VENDIDO", esc(x.canal)] : ["", { pre: "Pré-reserva", bloqueado: "Bloqueado", fora: "Sem venda" }[x.st] || "Sem leitura"];
-  return `<div class="ln ${x.st}"><span class="n${x.nome.length > 25 ? " x" : ""}">${esc(x.nome)}</span><span class="p">${a}</span><span class="r">${b}</span></div>`;
+function predio([nome, L]) {
+  const v = L.filter((x) => x.st === "livre").map((x) => x.valor), mi = Math.min(...v), ma = Math.max(...v), f = (n) => n.toLocaleString("pt-BR");
+  const preco = !v.length ? "" : mi === ma ? "R$ " + f(mi) : `R$ ${f(mi)} a ${f(ma)}`;
+  if (L.length === 1) { const x = L[0]; return x.st === "livre" ? `<div class="pd"><span class="n">${esc(x.nome)}</span><span></span><span class="r">${preco}</span></div>`
+    : `<div class="pd ${x.st === "vendido" ? "vendido" : "off"}"><span class="n">${esc(x.nome)}</span><span></span><span class="r">${x.st === "vendido" ? `VENDIDO<small>${esc(x.canal)}</small>` : SOZINHO[x.st]}</span></div>`; }
+  return `<div class="pd"><span class="n">${esc(nome)}</span><span class="u">${L.map((x) => `<span class="${x.st}">${esc(x.un)}${x.st === "vendido" ? `<small>${esc(x.canal)}</small>` : ""}</span>`).join("")}</span><span class="r">${preco}</span></div>`;
 }
+// a maior letra em que tudo cabe na tela
+function caber() { const g = $("#gr"); if (!g) return; for (let f = 4.4; f >= 1.6; f -= 0.05) { g.style.setProperty("--f", f.toFixed(2) + "rem"); if (g.scrollWidth <= g.clientWidth + 1) break; } }
 function pintar() {
-  if (!D) return; montar();
-  const n = (s) => D.itens.filter((x) => x.st === s).length, L = linhas(), t = Math.ceil((L.length + 1) / 3), C = [];
-  for (let i = 0; i < 3; i++) { const c = L.splice(0, t); if (i < 2 && c.at(-1)?.g) L.unshift(c.pop()); C.push(c); } // praça nunca fica sozinha no pé da coluna
+  if (!D) return; montar(); const n = (s, L = D.itens) => L.filter((x) => x.st === s).length;
   $("#c-l").textContent = n("livre"); $("#c-v").textContent = n("vendido");
-  $("#gr").innerHTML = C.map((c) => `<div class="li" style="grid-template-rows:repeat(${t},minmax(0,1fr))">${c.map((x) => x.h).join("")}</div>`).join("");
-  const V = D.itens.filter((x) => x.st === "vendido").sort((a, b) => (b.em || "").localeCompare(a.em || ""));
-  $("#ult").innerHTML = V.length ? "Últimas vendas: " + V.slice(0, 2).map((x) => `${esc(x.nome)} <b>${esc(x.canal)}</b>${x.em ? " " + hm(x.em) : ""}`).join(" · ") : "";
-  status();
+  $("#gr").innerHTML = PRACAS.map((p) => { const G = predios(p); return G.length ? `<div class="gr"><span>${p}</span><span>${n("livre", D.itens.filter((x) => x.praca === p))} disponíveis</span></div>` + G.map(predio).join("") : ""; }).join("");
+  const V = D.itens.filter((x) => x.st === "vendido").sort((a, b) => (b.em || "").localeCompare(a.em || ""))[0];
+  $("#ult").innerHTML = V ? `Última venda: ${esc(V.nome)} <b>${esc(V.canal)}</b>${V.em ? " " + hm(V.em) : ""}` : "";
+  status(); caber();
 }
+addEventListener("resize", caber); document.fonts?.ready.then(caber);
 function status() {
   if (!D || !montado) return; $("#hora").textContent = hm(new Date().toISOString());
   const mal = Date.now() - Date.parse(D.at) > 4 * 60000; $("#stat").className = "stat" + (mal ? " mal" : "");
