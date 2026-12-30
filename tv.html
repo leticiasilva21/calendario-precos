@@ -7,7 +7,6 @@
 <title>Réveillon ao vivo · Carpediem</title>
 <link rel="icon" href="icone.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wdth,wght@6..12,75..100,600..900&display=swap">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 /* 1rem = 10px numa TV de 1920×1080; tudo cresce ou encolhe junto com a tela */
 html{font-size:min(calc(100vw/192),calc(100vh/108))}
@@ -56,12 +55,7 @@ button,input{font:inherit}
 @media (prefers-reduced-motion:reduce){.festa{animation:none}.prog i{transition:none}}
 .parado{cursor:none}
 .login{min-height:100vh;display:grid;place-items:center;font-size:16px;padding:20px}
-.login form{display:flex;flex-direction:column;gap:14px;width:min(360px,100%)}
 .login img{width:240px;margin-left:-22px}.login h1{margin:0;font-size:26px}
-.login label{display:flex;flex-direction:column;gap:5px}
-.login input{padding:11px 12px;border:1px solid #9aa1ae;border-radius:9px;color:var(--navy)}
-.login button{background:var(--orange-esc);color:#fff;border:0;border-radius:9px;padding:12px;font-weight:800;cursor:pointer}
-.login .msg{color:var(--bad)}.login a{color:var(--navy);font-size:14px}
 </style>
 </head>
 <body>
@@ -69,7 +63,6 @@ button,input{font:inherit}
 <script>
 const SUPA = "https://ucavfotyciwnqwurzjny.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVjYXZmb3R5Y2l3bnF3dXJ6am55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5NzUzNjYsImV4cCI6MjA3MzU1MTM2Nn0.nE_W8wZZvJfzlvhP83ge1J0ooS3EcFVSlQYK28eTGU0";
-const sb = supabase.createClient(SUPA, ANON, { auth: { persistSession: true, detectSessionInUrl: true, storageKey: "calendario-precos-auth" } });
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const dm = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
@@ -77,19 +70,9 @@ const hm = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit",
 const PRACAS = ["Recife", "Litoral de Pernambuco", "Paraíba", "Ceará", "Alagoas e Bahia", "Outras praças"];
 let D = null, ant = null, fila = [], festa = false, montado = false, lendo = false;
 
-function telaLogin(aviso) {
+function semLink() {
   montado = false; D = null; ant = null;
-  $("#app").innerHTML = `<div class="login"><form id="f"><img src="logo.png" alt="Carpediem Homes"><h1>Réveillon ao vivo</h1>
-    <span>Entre com o e-mail e a senha do Calendário de Preços.</span>
-    <label>E-mail<input id="le" type="email" autocomplete="username" required></label>
-    <label>Senha<input id="ls" type="password" autocomplete="current-password" required></label>
-    <button>Entrar</button><span class="msg" role="alert">${esc(aviso || "")}</span><a href="./">Primeiro acesso ou esqueci minha senha</a></form></div>`;
-  $("#f").onsubmit = async (e) => {
-    e.preventDefault(); const b = $("#f button"); b.disabled = true;
-    const { error } = await sb.auth.signInWithPassword({ email: $("#le").value.trim().toLowerCase(), password: $("#ls").value });
-    b.disabled = false;
-    if (error) $(".msg").textContent = /invalid/i.test(error.message) ? "E-mail ou senha incorretos." : "Não consegui entrar agora."; else ler();
-  };
+  $("#app").innerHTML = `<div class="login"><div id="f"><img src="logo.png" alt="Carpediem Homes"><h1>Réveillon ao vivo</h1><p>Abra o painel pelo link completo, com o código do final.</p></div></div>`;
 }
 function montar() {
   if (montado) return; montado = true;
@@ -170,15 +153,16 @@ try { if (LINK) localStorage.setItem("tv-link", LINK); else LINK = localStorage.
 async function ler() {
   if (lendo) return; lendo = true;
   try {
-    const session = LINK ? null : (await sb.auth.getSession()).data.session; if (!LINK && !session) return telaLogin();
+    if (!LINK) return semLink();
     if (!D) $("#app").innerHTML = `<div class="login"><div><img src="logo.png" alt="Carpediem Homes"><p>Lendo a Stays. Leva uns 15 segundos.</p></div></div>`;
-    const r = await fetch(SUPA + "/functions/v1/painel-reveillon", { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + (session?.access_token ?? ANON), "Content-Type": "application/json" }, body: JSON.stringify(LINK ? { k: LINK } : {}), signal: AbortSignal.timeout(90000) });
+    const r = await fetch(SUPA + "/functions/v1/painel-reveillon", { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + ANON, "Content-Type": "application/json" }, body: JSON.stringify({ k: LINK }), signal: AbortSignal.timeout(90000) });
     if (r.status === 401 && LINK) { LINK = ""; try { localStorage.removeItem("tv-link"); } catch { /* segue */ } }
-    if (r.status === 401) return telaLogin("Entre de novo com seu e-mail da Carpediem.");
+    if (r.status === 401) return semLink();
     if (!r.ok) throw new Error(r.status); receber(await r.json());
   } catch (e) { console.error(e); if (!D) $("#app").innerHTML = `<div class="login"><div><img src="logo.png" alt="Carpediem Homes"><p>Não consegui ler a Stays. Tento de novo em 1 minuto.</p></div></div>`; else status(); }
   finally { lendo = false; }
 }
+addEventListener("hashchange", () => location.reload()); // colar o link na mesma aba
 setInterval(status, 1000);
 setInterval(() => { if (!$("#f")) ler(); }, 60000);
 let rato; addEventListener("mousemove", () => { document.body.classList.remove("parado"); clearTimeout(rato); rato = setTimeout(() => { if (montado) document.body.classList.add("parado"); }, 4000); });
