@@ -122,7 +122,7 @@ function dica(x) {
   const L = [], ocup = x.de ? `De ${dm(x.de)} a ${dm(x.ate)}` : "";
   if (x.st === "vendido" || x.st === "pre") {
     L.push(x.st === "pre" ? "Pré-reserva" : "Vendido", ocup, x.vendedor ? `Vendedor: ${x.vendedor} · canal: ${x.canal}` : `Canal: ${x.canal}`);
-    if (x.venda) L.push(`Diárias: ${din(x.venda)}` + (x.vendaTotal ? ` · com limpeza: ${din(x.vendaTotal)}` : ""));
+    if (x.vendaTotal) L.push(`Total com limpeza: ${din(x.vendaTotal)}`); if (x.venda) L.push(`Diárias: ${din(x.venda)}` + (x.vendaTotal > x.venda ? ` · limpeza: ${din(x.vendaTotal - x.venda)}` : ""));
     if (x.antiga) L.push("Reserva feita antes de 30/12 que mudou de data");
   } else if (x.st === "fora") L.push("Sem venda agora", "Noite livre, mas fechada por alguma restrição");
   else if (x.st === "erro") L.push("Sem leitura da Stays neste momento");
@@ -146,8 +146,8 @@ function linhas() {
     const l = X.filter((x) => x.st === "livre").length;
     L.push({ g: 1, h: `<div class="ln g"><span>${p}<b>${l} ${l === 1 ? "livre" : "livres"}</b></span></div>` });
     X.forEach((x, i) => {
-      const v = x.valor ?? x.pacote ?? PACOTE[x.k], venda = x.st === "vendido" || x.st === "pre";
-      const fim = venda ? `<span class="q">${esc(x.quem || x.canal)}</span><span class="d">${x.de.slice(8)} a ${dm(x.ate)}</span><span class="v${x.venda > 9999 ? " cinco" : ""}">${x.venda ? x.venda.toLocaleString("pt-BR") : ""}</span>`
+      const v = x.valor ?? x.pacote ?? PACOTE[x.k], venda = x.st === "vendido" || x.st === "pre", tot = x.vendaTotal || x.venda; // vendido: total com limpeza
+      const fim = venda ? `<span class="q">${esc(x.quem || x.canal)}</span><span class="d">${x.de.slice(8)} a ${dm(x.ate)}</span><span class="v${tot > 9999 ? " cinco" : ""}">${tot ? tot.toLocaleString("pt-BR") : ""}</span>`
         : x.st === "livre" ? `<span></span><span></span><span></span><span class="m">${dm(x.de)} a ${dm(x.ate)}${x.n ? ` · ${x.n} ${x.n === 1 ? "noite" : "noites"}` : ""}</span>` : `<span class="t">${esc(x.tipo || SITU[x.st])}</span>`;
       L.push({ h: `<div class="ln ${x.st} ${i % 2 ? "par" : ""} ${venda || x.st === "livre" ? "" : "off"}" ${x.st === "livre" ? "" : `data-k="${esc(x.k)}"`}><span class="a">${esc(x.nome)}</span><span class="p${v > 9999 ? " cinco" : ""}">${v ? v.toLocaleString("pt-BR") : ""}</span>${fim}</div>` });
     });
