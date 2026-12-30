@@ -25,6 +25,7 @@ button,input{font:inherit}
 .stat{display:flex;align-items:center;gap:.7rem;font-size:1.6rem;color:var(--mute)}.stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
 .stat.mal{color:var(--bad);font-weight:800}.stat.mal i{background:var(--bad)}
 .ctl{display:flex;gap:.8rem}.ctl .falta{background:var(--orange-esc);border-color:var(--orange-esc);color:#fff;font-weight:800}
+.cred{position:absolute;right:1.6rem;bottom:1.2rem;margin:0;font-size:1.2rem;font-weight:600;color:var(--mute)}.cred a{color:inherit}
 .asom{position:fixed;right:1.6rem;bottom:1.6rem;z-index:4;background:var(--orange-esc);color:#fff;font-size:2.4rem;font-weight:800;padding:1.4rem 2.2rem;border-radius:1rem;pointer-events:none;box-shadow:0 .6rem 2rem #16294f33}
 .ctl button{border:.1rem solid var(--line);background:#fff;color:var(--navy);border-radius:.9rem;padding:.5rem 1.2rem;font-size:1.6rem;cursor:pointer}
 .ctl button:hover{border-color:var(--orange)}.ctl button:focus-visible{outline:.3rem solid var(--orange)}
@@ -80,6 +81,7 @@ html{font-size:10px;-webkit-text-size-adjust:100%}body{overflow:auto}
 .ln.vendido .q,.ln.vendido .d,.ln.vendido .v{background:#FCE1D2}.ln.pre .q,.ln.pre .d,.ln.pre .v{background:#FDF3D9}
 .ln.bloqueado .t{background:#5F6980}.ln.dono .t{background:#F6D98B}.ln.fora .t,.ln.erro .t{background:#E4E7EE}
 .ln[data-k]:hover>span{box-shadow:none}
+.cred{position:static;padding:1.6rem}
 .asom{left:1.2rem;right:1.2rem;font-size:1.7rem;text-align:center}
 .dica{left:1.2rem!important;right:1.2rem;top:auto!important;bottom:1.6rem;max-width:none;font-size:1.6rem}.dica b{font-size:1.9rem}
 .festa{inset:auto 1.2rem 1.6rem;border-radius:1.2rem;padding:1.6rem;gap:.3rem;z-index:20}.festa em{font-size:2.6rem}.festa b{font-size:2.2rem}.festa span{font-size:1.5rem}
@@ -107,7 +109,7 @@ function montar() {
   if (montado) return; montado = true;
   $("#app").innerHTML = `<div class="tela"><header class="cab"><img src="logo.png" alt="Carpediem Homes">
     <p><b id="c-l"></b>disponíveis</p><p class="v"><b id="c-v"></b>vendidos</p><div class="ult" id="ult"></div><div class="stat" id="stat"></div><div class="ctl"><button id="b-s" type="button"></button><button id="b-f">Tela cheia</button></div><div class="hora" id="hora"></div></header>
-    <div class="listas" id="gr"></div></div>`;
+    <div class="listas" id="gr"></div><p class="cred">Som: “Cha Ching Register”, de Laxerboyd (<a href="https://commons.wikimedia.org/wiki/File:Cha_Ching_Register-Muska666-173262285.wav" target="_blank" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a>), cortado</p></div>`;
   $("#b-s").onclick = ligarSom; botaoSom();
   $("#b-f").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 }
@@ -173,9 +175,12 @@ function status() {
   const mal = Date.now() - Date.parse(D.at) > 4 * 60000; $("#stat").className = "stat" + (mal ? " mal" : "");
   $("#stat").innerHTML = `<i></i>${mal ? "Sem atualizar desde " : "Atualizado às "}${hm(D.at)}`;
 }
-// som de venda, 1 segundo, feito na hora: "moedas" (punhado caindo), "caixa" (tchá-tchim) ou "cofrinho"
-const SOM = "caixa";
-function caixa(c, t0, tipo = SOM) {
+// som de venda: venda.wav, corte de 1,1 s de "Cha Ching Register" (Laxerboyd, Wikimedia Commons, CC BY-SA 4.0).
+// Se o arquivo não carregar, toca a caixa registradora feita por código
+let GRAVADO = null;
+async function carregarSom(c) { try { const r = await fetch("venda.wav"); if (r.ok) GRAVADO = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.error(e); } }
+function vender() { if (!GRAVADO) return caixa(som, som.currentTime + .05); const b = som.createBufferSource(); b.buffer = GRAVADO; b.connect(som.destination); b.start(); }
+function caixa(c, t0) {
   const m = c.createGain(), k = c.createDynamicsCompressor(), fim = c.createGain(); m.gain.value = 1.5; m.connect(k); k.connect(fim); fim.connect(c.destination);
   fim.gain.setValueAtTime(1, t0); fim.gain.setValueAtTime(1, t0 + .8); fim.gain.linearRampToValueAtTime(0, t0 + 1);
   let z = 7; const ale = () => (z = (z * 16807) % 2147483647) / 2147483647;
@@ -183,15 +188,9 @@ function caixa(c, t0, tipo = SOM) {
   const batida = (t, v, d, f, q, tp = "bandpass") => { const n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = c.createBufferSource(), w = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; w.type = tp; w.frequency.value = f; w.Q.value = q; g.gain.value = v; s.connect(w); w.connect(g); g.connect(m); s.start(t0 + t); };
   // moeda: vários tons agudos desafinados entre si, como metal, mais o estalo do toque
   const moeda = (t, v, d, base = 2300 + ale() * 1500) => { [1, 1.47, 2.09, 2.56, 3.17].forEach((r, i) => { const f = base * r * (1 + (ale() - .5) * .03); if (f < 15000) { nota(f, t, v * [.5, 1, .8, .55, .35][i], d * [1, .85, .6, .45, .3][i]); nota(f * 1.006, t, v * .35, d * .6); } }); batida(t, v * 2.2, .006, 7000, .7, "highpass"); };
-  if (tipo === "caixa") {
-    batida(0, 1.1, .035, 900, 1); batida(.004, .8, .03, 3000, 1); batida(.1, 1.2, .045, 700, 1); batida(.104, .9, .03, 2600, 1);
-    [[2093, .3], [2109, .2], [4310, .22], [5790, .14], [8120, .07]].forEach(([f, v], i) => nota(f, .13, v, .85 - i * .13));
-    [.22, .3, .36, .45, .56].forEach((t) => moeda(t, .07, .12));
-  } else if (tipo === "cofrinho") {
-    [[0, .2, .2], [.17, .15, .16], [.29, .11, .13], [.37, .08, .11], [.43, .06, .09], [.47, .04, .08]].forEach(([t, v, d]) => { moeda(t, v, d, 2900 * (1 + ale() * .06)); nota(410, t, v * 1.6, .09); nota(655, t, v * 1.1, .07); batida(t, v * 2.5, .03, 800, 2); });
-  } else {
-    [0, .035, .08, .11, .16, .19, .24, .3, .34, .41, .47, .55, .64, .74].forEach((t, i) => moeda(t + ale() * .012, (.13 + ale() * .06) * (1 - i * .045), .1 + ale() * .12));
-  }
+  batida(0, 1.1, .035, 900, 1); batida(.004, .8, .03, 3000, 1); batida(.1, 1.2, .045, 700, 1); batida(.104, .9, .03, 2600, 1);
+  [[2093, .3], [2109, .2], [4310, .22], [5790, .14], [8120, .07]].forEach(([f, v], i) => nota(f, .13, v, .85 - i * .13));
+  [.22, .3, .36, .45, .56].forEach((t) => moeda(t, .07, .12));
 }
 // som ligado por padrão; o navegador só libera depois de um clique, que pode ser em qualquer lugar da página
 let som = null, mudo = false; try { mudo = localStorage.getItem("tv-mudo") === "1"; } catch { /* sem armazenamento */ }
@@ -201,15 +200,16 @@ function botaoSom() {
   let a = $("#a-som"); if (!montado || l || mudo) { a?.remove(); return; }
   if (!a) { a = document.createElement("div"); a.id = "a-som"; a.className = "asom"; a.textContent = CEL.matches ? "Toque na tela para ligar o som" : "Clique em qualquer lugar para ligar o som"; document.body.append(a); }
 }
-function criarSom() { if (!som) { som = new (window.AudioContext || window.webkitAudioContext)(); som.onstatechange = botaoSom; } }
-async function abrirSom() { criarSom(); await som.resume(); caixa(som, som.currentTime + .05); botaoSom(); } // toca uma vez, para conferir o volume
+let pronto = null;
+function criarSom() { if (!som) { som = new (window.AudioContext || window.webkitAudioContext)(); som.onstatechange = botaoSom; pronto = carregarSom(som); } }
+async function abrirSom() { criarSom(); await Promise.all([som.resume(), pronto]); vender(); botaoSom(); } // toca uma vez, para conferir o volume
 function ligarSom() {
   mudo = somLigado(); try { localStorage.setItem("tv-mudo", mudo ? "1" : "0"); } catch { /* segue */ }
   if (mudo) botaoSom(); else abrirSom();
 }
 for (const t of ["click", "keydown"]) addEventListener(t, (e) => { if (montado && !mudo && !somLigado() && !e.target.closest?.("#b-s")) abrirSom(); });
 try { criarSom(); } catch { /* aparelho sem som */ } // se o navegador já permitir, começa ligado sem clique
-function tocar() { if (somLigado()) caixa(som, som.currentTime + .05); }
+function tocar() { if (somLigado()) vender(); }
 function comemorar() {
   if (festa || !fila.length) return; festa = true; tocar(); const x = fila.shift(), e = document.createElement("div"); e.className = "festa"; e.setAttribute("role", "status");
   e.innerHTML = `<em>Vendido!</em><b>${esc(x.nome)}</b><span>${[x.praca, dm(x.de) + " a " + dm(x.ate), x.vendedor ? "por " + x.vendedor : x.canal && "via " + x.canal].filter(Boolean).join(" · ")}</span>`;
