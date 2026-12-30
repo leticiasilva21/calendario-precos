@@ -30,17 +30,24 @@ button,input{font:inherit}
 /* planilha: grade igual à da impressão; a cor só entra nas duas últimas colunas */
 .listas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.8rem;min-height:0}
 .li{display:grid;min-height:0;border-top:.2rem solid var(--navy);border-left:.1rem solid #AEB6C6;font-stretch:76%;font-size:calc(var(--h)*.8)}
-.ln{display:grid;grid-template-columns:minmax(0,1fr) 7.6rem 11.4rem 13.2rem;min-height:0;line-height:1}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem 11.4rem 10.4rem 6.8rem;min-height:0;line-height:1}
 .ln>span{display:flex;align-items:center;padding:0 .55rem;border-right:.1rem solid #AEB6C6;border-bottom:.1rem solid #AEB6C6;white-space:nowrap;overflow:hidden;min-width:0;font-variant-numeric:tabular-nums}
 .ln .a{font-weight:800}.ln .p{justify-content:flex-end;font-weight:700}.ln .q{font-weight:800;font-size:.91em}
-.ln .d{font-weight:700;font-size:.95em}.ln .a.x{font-size:.95em}
+.ln .d{font-weight:700;font-size:.95em}.ln .a.x{font-size:.87em}
 .ln.par>span{background:#F4F6FA}
 .ln.h>span{background:var(--navy);color:#fff;font-weight:800;font-size:.8em;border-right-color:#5D6B8C}
 .ln.g{grid-template-columns:1fr}.ln.g>span{background:#D9E0EE;font-weight:900;justify-content:space-between}
 .ln.vendido .q,.ln.vendido .d{background:#FCE1D2}
 .ln.vendido .p{color:var(--mute)}
 .ln.pre .q,.ln.pre .d{background:#FDF3D9}
-.ln.off .a,.ln.off .q{color:#6B7282;font-weight:700}
+.ln.vendido .v{background:#FCE1D2}.ln.pre .v{background:#FDF3D9}.ln .v{justify-content:flex-end;font-weight:800}
+.ln .t{grid-column:3/6;font-weight:800;font-size:.91em;gap:.6rem}
+.ln.bloqueado .t{background:#5F6980;color:#fff}.ln.dono .t{background:#F6D98B;color:var(--navy)}
+.ln.fora .t,.ln.erro .t{background:#E4E7EE;color:#4F586B}
+.ln.off .a,.ln.off .p{color:#6B7282}
+.ln[data-k]{cursor:default}.ln[data-k]:hover>span{box-shadow:inset 0 .2rem var(--orange),inset 0 -.2rem var(--orange)}
+.dica{position:fixed;z-index:30;max-width:52rem;background:#fff;border:.2rem solid var(--navy);border-radius:.8rem;padding:1.2rem 1.6rem;font-size:2rem;line-height:1.35;box-shadow:0 .8rem 2.4rem #16294f40;pointer-events:none}
+.dica b{display:block;font-size:2.4rem;font-weight:900}.dica[hidden]{display:none}
 .festa{position:fixed;inset:0;background:var(--orange-esc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4rem;padding:6rem;z-index:5;animation:entra .35s ease-out}
 .festa em{font-style:normal;font-size:16rem;font-weight:900;line-height:1;letter-spacing:-.03em}
 .festa b{font-size:8.4rem;font-weight:900;line-height:1.05;text-wrap:balance}
@@ -93,7 +100,26 @@ function montar() {
 }
 // planilha única: uma linha por apartamento, tudo numa tela
 const SITU = { pre: "Pré-reserva", bloqueado: "Bloqueado", fora: "Sem venda", erro: "Sem leitura" };
-const CAB = `<div class="ln h"><span>Apartamento</span><span class="p">Pacote</span><span>Quem vendeu</span><span>O que vendeu</span></div>`;
+const CAB = `<div class="ln h"><span>Apartamento</span><span class="p">Pacote</span><span>Quem vendeu</span><span>Datas</span><span class="v">Valor</span></div>`;
+const din = (n) => "R$ " + n.toLocaleString("pt-BR");
+// o que aparece ao passar o mouse
+function dica(x) {
+  const L = [], ocup = x.de ? `De ${dm(x.de)} a ${dm(x.ate)}` : "";
+  if (x.st === "vendido" || x.st === "pre") {
+    L.push(x.st === "pre" ? "Pré-reserva" : "Vendido", ocup, x.vendedor ? `Vendedor: ${x.vendedor} · canal: ${x.canal}` : `Canal: ${x.canal}`);
+    if (x.venda) L.push(`Diárias: ${din(x.venda)}` + (x.vendaTotal ? ` · com limpeza: ${din(x.vendaTotal)}` : ""));
+    if (x.antiga) L.push("Reserva feita antes de 30/12 que mudou de data");
+  } else if (x.st === "fora") L.push("Sem venda agora", "Noite livre, mas fechada por alguma restrição");
+  else if (x.st === "erro") L.push("Sem leitura da Stays neste momento");
+  else { L.push(x.tipo || "Bloqueado", ocup); if (x.nota) L.push("Observação: " + x.nota); if (x.por || x.criado) L.push(`Feito${x.por ? " por " + x.por : ""}${x.criado ? " em " + dm(x.criado) : ""}`); if (!x.nota && x.st === "bloqueado") L.push("Sem observação na Stays"); }
+  return `<b>${esc(x.nome)}</b>` + L.filter(Boolean).map(esc).join("<br>");
+}
+addEventListener("mousemove", (e) => {
+  const l = e.target.closest?.(".ln[data-k]"); let c = $("#dica"); if (!l) { if (c) c.hidden = true; return; }
+  if (!c) { c = document.createElement("div"); c.id = "dica"; c.className = "dica"; c.setAttribute("role", "tooltip"); document.body.append(c); }
+  const x = D.itens.find((y) => y.k === l.dataset.k); if (!x) return; c.innerHTML = dica(x); c.hidden = false;
+  c.style.left = Math.max(8, Math.min(e.clientX + 18, innerWidth - c.offsetWidth - 8)) + "px"; c.style.top = (e.clientY + c.offsetHeight + 26 > innerHeight ? e.clientY - c.offsetHeight - 14 : e.clientY + 18) + "px";
+});
 function linhas() {
   const L = [];
   for (const p of PRACAS) {
@@ -101,14 +127,16 @@ function linhas() {
     const l = X.filter((x) => x.st === "livre").length;
     L.push({ g: 1, h: `<div class="ln g"><span>${p}<b>${l} ${l === 1 ? "livre" : "livres"}</b></span></div>` });
     X.forEach((x, i) => {
-      const v = x.valor ?? PACOTE[x.k], venda = x.st === "vendido" || x.st === "pre";
-      L.push({ h: `<div class="ln ${x.st} ${i % 2 ? "par" : ""} ${venda || x.st === "livre" ? "" : "off"}"><span class="a${x.nome.length > 27 ? " x" : ""}">${esc(x.nome)}</span><span class="p">${v ? v.toLocaleString("pt-BR") : ""}</span><span class="q">${esc(venda ? x.quem || x.canal : SITU[x.st] || "")}</span><span class="d">${venda ? dm(x.de) + " a " + dm(x.ate) : ""}</span></div>` });
+      const v = x.valor ?? x.pacote ?? PACOTE[x.k], venda = x.st === "vendido" || x.st === "pre";
+      const fim = venda ? `<span class="q">${esc(x.quem || x.canal)}</span><span class="d">${x.de.slice(8)} a ${dm(x.ate)}</span><span class="v">${x.venda ? x.venda.toLocaleString("pt-BR") : ""}</span>`
+        : x.st === "livre" ? `<span></span><span></span><span></span>` : `<span class="t">${esc(x.tipo || SITU[x.st])}</span>`;
+      L.push({ h: `<div class="ln ${x.st} ${i % 2 ? "par" : ""} ${venda || x.st === "livre" ? "" : "off"}" ${x.st === "livre" ? "" : `data-k="${esc(x.k)}"`}><span class="a${x.nome.length > 24 ? " x" : ""}">${esc(x.nome)}</span><span class="p">${v ? v.toLocaleString("pt-BR") : ""}</span>${fim}</div>` });
     });
   }
   return L;
 }
 // último valor anunciado antes da venda, para a coluna Pacote não ficar vazia
-let PACOTE = { NJ84I: 1180, CH33J: 2033, GA01I: 3044, EG06J: 1510, CI06J: 3333, FA02I: 2856, XM15I: 3334 }; try { Object.assign(PACOTE, JSON.parse(localStorage.getItem("tv-pacotes") || "{}")); } catch { /* sem armazenamento */ }
+let PACOTE = { NJ84I: 1180, CH33J: 2033, GA01I: 3044, EG06J: 1510, CI06J: 3333, FA02I: 2856, XM15I: 3334, VH12I: 1811 }; try { Object.assign(PACOTE, JSON.parse(localStorage.getItem("tv-pacotes") || "{}")); } catch { /* sem armazenamento */ }
 function pintar() {
   if (!D) return; montar(); const n = (s) => D.itens.filter((x) => x.st === s).length;
   for (const x of D.itens) if (x.st === "livre") PACOTE[x.k] = x.valor; try { localStorage.setItem("tv-pacotes", JSON.stringify(PACOTE)); } catch { /* segue */ }
