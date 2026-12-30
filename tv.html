@@ -25,6 +25,7 @@ button,input{font:inherit}
 .stat{display:flex;align-items:center;gap:.7rem;font-size:1.6rem;color:var(--mute)}.stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
 .stat.mal{color:var(--bad);font-weight:800}.stat.mal i{background:var(--bad)}
 .ctl{display:flex;gap:.8rem}.ctl .falta{background:var(--orange-esc);border-color:var(--orange-esc);color:#fff;font-weight:800}
+.asom{position:fixed;right:1.6rem;bottom:1.6rem;z-index:4;background:var(--orange-esc);color:#fff;font-size:2.4rem;font-weight:800;padding:1.4rem 2.2rem;border-radius:1rem;pointer-events:none;box-shadow:0 .6rem 2rem #16294f33}
 .ctl button{border:.1rem solid var(--line);background:#fff;color:var(--navy);border-radius:.9rem;padding:.5rem 1.2rem;font-size:1.6rem;cursor:pointer}
 .ctl button:hover{border-color:var(--orange)}.ctl button:focus-visible{outline:.3rem solid var(--orange)}
 /* planilha: grade igual à da impressão; a cor só entra nas duas últimas colunas */
@@ -79,6 +80,7 @@ html{font-size:10px;-webkit-text-size-adjust:100%}body{overflow:auto}
 .ln.vendido .q,.ln.vendido .d,.ln.vendido .v{background:#FCE1D2}.ln.pre .q,.ln.pre .d,.ln.pre .v{background:#FDF3D9}
 .ln.bloqueado .t{background:#5F6980}.ln.dono .t{background:#F6D98B}.ln.fora .t,.ln.erro .t{background:#E4E7EE}
 .ln[data-k]:hover>span{box-shadow:none}
+.asom{left:1.2rem;right:1.2rem;font-size:1.7rem;text-align:center}
 .dica{left:1.2rem!important;right:1.2rem;top:auto!important;bottom:1.6rem;max-width:none;font-size:1.6rem}.dica b{font-size:1.9rem}
 .festa{inset:auto 1.2rem 1.6rem;border-radius:1.2rem;padding:1.6rem;gap:.3rem;z-index:20}.festa em{font-size:2.6rem}.festa b{font-size:2.2rem}.festa span{font-size:1.5rem}
 }
@@ -181,15 +183,22 @@ function caixa(c, t0) {
   sino(1319, .12, .32, .5); sino(1760, .27, .42, 1.5);
   [.62, .72, .8, .91, .98, 1.1, 1.24, 1.42].forEach((t, i) => { const f = [3100, 3700, 3350, 4200, 3550, 3950, 3250, 3800][i]; nota(f, t, .26 - i * .018, .26); nota(f * 1.52, t, .12, .15); ruido(t, .1, .02, 6000); });
 }
-// o navegador só libera som depois de um clique na página
-let som = null;
-const somLigado = () => som?.state === "running";
-function botaoSom() { const b = $("#b-s"); if (!b) return; const l = somLigado(); b.textContent = l ? "Som ligado" : "Ligar som"; b.className = l ? "" : "falta"; b.setAttribute("aria-pressed", l); }
-async function ligarSom() {
-  if (somLigado()) { await som.suspend(); return botaoSom(); }
-  som ??= new (window.AudioContext || window.webkitAudioContext)(); som.onstatechange = botaoSom;
-  await som.resume(); caixa(som, som.currentTime + .05); botaoSom(); // toca uma vez, para conferir o volume
+// som ligado por padrão; o navegador só libera depois de um clique, que pode ser em qualquer lugar da página
+let som = null, mudo = false; try { mudo = localStorage.getItem("tv-mudo") === "1"; } catch { /* sem armazenamento */ }
+const somLigado = () => !mudo && som?.state === "running";
+function botaoSom() {
+  const b = $("#b-s"), l = somLigado(); if (b) { b.textContent = l ? "Som ligado" : "Ligar som"; b.className = l ? "" : "falta"; b.setAttribute("aria-pressed", l); }
+  let a = $("#a-som"); if (!montado || l || mudo) { a?.remove(); return; }
+  if (!a) { a = document.createElement("div"); a.id = "a-som"; a.className = "asom"; a.textContent = CEL.matches ? "Toque na tela para ligar o som" : "Clique em qualquer lugar para ligar o som"; document.body.append(a); }
 }
+function criarSom() { if (!som) { som = new (window.AudioContext || window.webkitAudioContext)(); som.onstatechange = botaoSom; } }
+async function abrirSom() { criarSom(); await som.resume(); caixa(som, som.currentTime + .05); botaoSom(); } // toca uma vez, para conferir o volume
+function ligarSom() {
+  mudo = somLigado(); try { localStorage.setItem("tv-mudo", mudo ? "1" : "0"); } catch { /* segue */ }
+  if (mudo) botaoSom(); else abrirSom();
+}
+for (const t of ["click", "keydown"]) addEventListener(t, (e) => { if (montado && !mudo && !somLigado() && !e.target.closest?.("#b-s")) abrirSom(); });
+try { criarSom(); } catch { /* aparelho sem som */ } // se o navegador já permitir, começa ligado sem clique
 function tocar() { if (somLigado()) caixa(som, som.currentTime + .05); }
 function comemorar() {
   if (festa || !fila.length) return; festa = true; tocar(); const x = fila.shift(), e = document.createElement("div"); e.className = "festa"; e.setAttribute("role", "status");
