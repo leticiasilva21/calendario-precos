@@ -56,6 +56,31 @@ button,input{font:inherit}
 .parado{cursor:none}
 .login{min-height:100vh;display:grid;place-items:center;font-size:16px;padding:20px}
 .login img{width:240px;margin-left:-22px}.login h1{margin:0;font-size:26px}
+.ln .m{display:none}
+/* celular: uma coluna para rolar, detalhes ao tocar */
+@media (max-width:760px),(max-width:960px) and (max-height:500px){
+html{font-size:10px;-webkit-text-size-adjust:100%}body{overflow:auto}
+.tela{display:block;height:auto;padding:0 0 4rem}
+.cab{position:sticky;top:0;z-index:3;background:#fff;flex-wrap:wrap;gap:.3rem 1.2rem;padding:1rem 1.6rem .9rem;border-bottom:.2rem solid var(--navy)}
+.cab img{width:9.4rem;margin:-1rem auto -1rem -.8rem}
+.cab p{font-size:1.3rem;gap:.4rem}.cab p b{font-size:2.5rem}
+.ult{flex:1 1 100%;font-size:1.5rem}.stat{flex:1 1 100%;font-size:1.3rem}.stat i{width:.9rem;height:.9rem}
+.hora,.ctl{display:none}
+.listas{display:block}.li{display:contents;font-stretch:92%;font-size:1.75rem}
+.ln{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;padding:1.05rem 1.6rem;border-bottom:.1rem solid var(--line);line-height:1.25}
+.ln>span,.ln.par>span{border:0;padding:0;background:none;overflow:visible}.ln>span:empty{display:none}
+.ln.h{display:none}
+.ln.g{position:sticky;top:var(--cab,9rem);z-index:2;background:#D9E0EE;padding:.7rem 1.6rem}.ln.g>span{flex:1;background:none;font-size:1.6rem}
+.ln .a{flex:1 1 60%;white-space:normal;letter-spacing:0}.ln .p{flex:none;font-weight:800}.ln .p::before,.ln .v::before{content:"R$";margin-right:.35em}.ln .cinco{font-size:1em}
+.ln .m{display:block;flex:1 1 100%;font-size:1.45rem;color:var(--mute);margin-top:-.4rem}
+.ln.vendido .q,.ln.vendido .d,.ln.vendido .v,.ln.pre .q,.ln.pre .d,.ln.pre .v{padding:.45rem .9rem;font-size:1.55rem}
+.ln .q{flex:1 1 auto}.ln .d,.ln .v{flex:none}.ln.vendido,.ln.pre{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:0}.ln.vendido .p,.ln.pre .p{grid-column:2/4}.ln .t{flex:1 1 100%;padding:.45rem .9rem!important;font-size:1.55rem;border-radius:.4rem}
+.ln.vendido .q,.ln.vendido .d,.ln.vendido .v{background:#FCE1D2}.ln.pre .q,.ln.pre .d,.ln.pre .v{background:#FDF3D9}
+.ln.bloqueado .t{background:#5F6980}.ln.dono .t{background:#F6D98B}.ln.fora .t,.ln.erro .t{background:#E4E7EE}
+.ln[data-k]:hover>span{box-shadow:none}
+.dica{left:1.2rem!important;right:1.2rem;top:auto!important;bottom:1.6rem;max-width:none;font-size:1.6rem}.dica b{font-size:1.9rem}
+.festa{inset:auto 1.2rem 1.6rem;border-radius:1.2rem;padding:1.6rem;gap:.3rem;z-index:20}.festa em{font-size:2.6rem}.festa b{font-size:2.2rem}.festa span{font-size:1.5rem}
+}
 </style>
 </head>
 <body>
@@ -63,6 +88,7 @@ button,input{font:inherit}
 <script>
 const SUPA = "https://ucavfotyciwnqwurzjny.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVjYXZmb3R5Y2l3bnF3dXJ6am55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc5NzUzNjYsImV4cCI6MjA3MzU1MTM2Nn0.nE_W8wZZvJfzlvhP83ge1J0ooS3EcFVSlQYK28eTGU0";
+const CEL = matchMedia("(max-width:760px),(max-width:960px) and (max-height:500px)"); // celular
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const dm = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
@@ -97,12 +123,16 @@ function dica(x) {
   else { L.push(x.tipo || "Bloqueado", ocup); if (x.nota) L.push("Observação: " + x.nota); if (x.por || x.criado) L.push(`Feito${x.por ? " por " + x.por : ""}${x.criado ? " em " + dm(x.criado) : ""}`); if (!x.nota && x.st === "bloqueado") L.push("Sem observação na Stays"); }
   return `<b>${esc(x.nome)}</b>` + L.filter(Boolean).map(esc).join("<br>");
 }
-addEventListener("mousemove", (e) => {
+function mostrar(e) {
   const l = e.target.closest?.(".ln[data-k]"); let c = $("#dica"); if (!l) { if (c) c.hidden = true; return; }
-  if (!c) { c = document.createElement("div"); c.id = "dica"; c.className = "dica"; c.setAttribute("role", "tooltip"); document.body.append(c); }
-  const x = D.itens.find((y) => y.k === l.dataset.k); if (!x) return; c.innerHTML = dica(x); c.hidden = false;
+  if (!c) { c = document.createElement("div"); c.id = "dica"; c.className = "dica"; c.setAttribute("role", "tooltip"); document.body.append(c); c.hidden = true; }
+  const x = D.itens.find((y) => y.k === l.dataset.k); if (!x) return;
+  if (e.type === "click" && !c.hidden && c.dataset.k === x.k) { c.hidden = true; return; }
+  c.innerHTML = dica(x); c.dataset.k = x.k; c.hidden = false;
   c.style.left = Math.max(8, Math.min(e.clientX + 18, innerWidth - c.offsetWidth - 8)) + "px"; c.style.top = (e.clientY + c.offsetHeight + 26 > innerHeight ? e.clientY - c.offsetHeight - 14 : e.clientY + 18) + "px";
-});
+}
+addEventListener("mousemove", (e) => { if (!CEL.matches) mostrar(e); });
+addEventListener("click", (e) => { if (CEL.matches) mostrar(e); });
 function linhas() {
   const L = [];
   for (const p of PRACAS) {
@@ -112,7 +142,7 @@ function linhas() {
     X.forEach((x, i) => {
       const v = x.valor ?? x.pacote ?? PACOTE[x.k], venda = x.st === "vendido" || x.st === "pre";
       const fim = venda ? `<span class="q">${esc(x.quem || x.canal)}</span><span class="d">${x.de.slice(8)} a ${dm(x.ate)}</span><span class="v${x.venda > 9999 ? " cinco" : ""}">${x.venda ? x.venda.toLocaleString("pt-BR") : ""}</span>`
-        : x.st === "livre" ? `<span></span><span></span><span></span>` : `<span class="t">${esc(x.tipo || SITU[x.st])}</span>`;
+        : x.st === "livre" ? `<span></span><span></span><span></span><span class="m">${dm(x.de)} a ${dm(x.ate)}${x.n ? ` · ${x.n} ${x.n === 1 ? "noite" : "noites"}` : ""}</span>` : `<span class="t">${esc(x.tipo || SITU[x.st])}</span>`;
       L.push({ h: `<div class="ln ${x.st} ${i % 2 ? "par" : ""} ${venda || x.st === "livre" ? "" : "off"}" ${x.st === "livre" ? "" : `data-k="${esc(x.k)}"`}><span class="a">${esc(x.nome)}</span><span class="p${v > 9999 ? " cinco" : ""}">${v ? v.toLocaleString("pt-BR") : ""}</span>${fim}</div>` });
     });
   }
@@ -130,9 +160,10 @@ function pintar() {
   $("#gr").style.setProperty("--h", $("#gr").clientHeight / (t + 1) + "px");
   const V = D.itens.filter((x) => x.st === "vendido").sort((a, b) => (b.em || "").localeCompare(a.em || ""))[0];
   $("#ult").innerHTML = V ? `Última venda: ${esc(V.nome)} <b>${esc(V.quem || V.canal)}</b>${V.em ? " " + hm(V.em) : ""}` : "";
-  status();
+  status(); $("#gr").style.setProperty("--cab", $(".cab").offsetHeight + "px");
 }
-addEventListener("resize", () => pintar());
+let larg = innerWidth; // no celular a barra do navegador some ao rolar e muda só a altura: não redesenha
+addEventListener("resize", () => { if (CEL.matches && larg === innerWidth) return; larg = innerWidth; pintar(); });
 function status() {
   if (!D || !montado) return; $("#hora").textContent = hm(new Date().toISOString());
   const mal = Date.now() - Date.parse(D.at) > 4 * 60000; $("#stat").className = "stat" + (mal ? " mal" : "");
