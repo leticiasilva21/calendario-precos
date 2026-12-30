@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Réveillon ao vivo · Carpediem</title>
 <link rel="icon" href="icone.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,600;6..12,700;6..12,800;6..12,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wdth,wght@6..12,75..100,600..900&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 /* 1rem = 10px numa TV de 1920×1080; tudo cresce ou encolhe junto com a tela */
@@ -15,31 +15,32 @@ html{font-size:min(calc(100vw/192),calc(100vh/108))}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#fff;color:var(--navy);font-family:"Nunito Sans",system-ui,sans-serif;font-weight:700;overflow:hidden}
 button,input{font:inherit}
-.tela{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:1.2rem 2.6rem 1.4rem;gap:1rem}
+.tela{height:100vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:.7rem 1.6rem 1rem;gap:.6rem}
 .cab{display:flex;align-items:center;gap:3.4rem;white-space:nowrap}
-.cab img{width:22rem;margin:-1.6rem 0 -1.6rem -1.9rem}
+.cab img{width:18rem;margin:-1.6rem 0 -1.6rem -1.6rem}
 .cab p{margin:0;font-size:2.4rem;font-weight:800;display:flex;align-items:baseline;gap:.9rem}
-.cab p b{font-size:5.2rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.cab p b{font-size:4.2rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .cab .v{color:var(--orange-esc)}
 .ult{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:2.3rem;font-weight:800}.ult b{color:var(--orange-esc);font-weight:900}
-.hora{font-size:3.8rem;font-weight:900;font-variant-numeric:tabular-nums}
+.hora{font-size:3.4rem;font-weight:900;font-variant-numeric:tabular-nums}
 .stat{display:flex;align-items:center;gap:.7rem;font-size:1.6rem;color:var(--mute)}.stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
 .stat.mal{color:var(--bad);font-weight:800}.stat.mal i{background:var(--bad)}
 .ctl button{border:.1rem solid var(--line);background:#fff;color:var(--navy);border-radius:.9rem;padding:.5rem 1.2rem;font-size:1.6rem;cursor:pointer}
 .ctl button:hover{border-color:var(--orange)}.ctl button:focus-visible{outline:.3rem solid var(--orange)}
-.listas{--f:3rem;font-size:var(--f);column-count:2;column-gap:4rem;column-fill:auto;min-height:0;height:100%;overflow:hidden;line-height:1.16}
-.gr{break-inside:avoid;break-after:avoid;color:var(--orange-esc);font-weight:900;font-size:.78em;padding:.42em .5em .1em;border-bottom:.3rem solid var(--navy);color:var(--navy);display:flex;justify-content:space-between}
-.pd{break-inside:avoid;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:baseline;column-gap:.7em;padding:.13em .5em;border-bottom:.1rem solid var(--line)}
-.pd .n{font-weight:900;white-space:nowrap}
-.pd .u{display:flex;flex-wrap:wrap;gap:.06em .55em;font-weight:700;font-variant-numeric:tabular-nums}
-.pd .u span{white-space:nowrap}
-.pd .u .vendido{background:var(--orange-esc);color:#fff;font-weight:900;border-radius:.25em;padding:0 .3em}
-.pd .u .vendido small,.pd.vendido small{font-size:.76em;font-weight:800;margin-left:.35em}
-.pd .u .pre{background:var(--soft);border-radius:.25em;padding:0 .3em}
-.pd .u .bloqueado,.pd .u .fora,.pd .u .erro{color:#8A91A0;text-decoration:line-through}
-.pd .r{font-weight:900;white-space:nowrap;font-size:.86em;font-variant-numeric:tabular-nums}
-.pd.vendido{background:var(--orange-esc);color:#fff;border-bottom-color:#fff}
-.pd.off{color:#737A8A;background:var(--panel)}
+/* planilha: grade igual à da impressão; a cor só entra nas duas últimas colunas */
+.listas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.8rem;min-height:0}
+.li{display:grid;min-height:0;border-top:.2rem solid var(--navy);border-left:.1rem solid #AEB6C6;font-stretch:76%;font-size:calc(var(--h)*.8)}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 7.6rem 11.4rem 13.2rem;min-height:0;line-height:1}
+.ln>span{display:flex;align-items:center;padding:0 .55rem;border-right:.1rem solid #AEB6C6;border-bottom:.1rem solid #AEB6C6;white-space:nowrap;overflow:hidden;min-width:0;font-variant-numeric:tabular-nums}
+.ln .a{font-weight:800}.ln .p{justify-content:flex-end;font-weight:700}.ln .q{font-weight:800;font-size:.91em}
+.ln .d{font-weight:700;font-size:.95em}.ln .a.x{font-size:.95em}
+.ln.par>span{background:#F4F6FA}
+.ln.h>span{background:var(--navy);color:#fff;font-weight:800;font-size:.8em;border-right-color:#5D6B8C}
+.ln.g{grid-template-columns:1fr}.ln.g>span{background:#D9E0EE;font-weight:900;justify-content:space-between}
+.ln.vendido .q,.ln.vendido .d{background:#FCE1D2}
+.ln.vendido .p{color:var(--mute)}
+.ln.pre .q,.ln.pre .d{background:#FDF3D9}
+.ln.off .a,.ln.off .q{color:#6B7282;font-weight:700}
 .festa{position:fixed;inset:0;background:var(--orange-esc);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4rem;padding:6rem;z-index:5;animation:entra .35s ease-out}
 .festa em{font-style:normal;font-size:16rem;font-weight:900;line-height:1;letter-spacing:-.03em}
 .festa b{font-size:8.4rem;font-weight:900;line-height:1.05;text-wrap:balance}
@@ -90,33 +91,37 @@ function montar() {
     <div class="listas" id="gr"></div></div>`;
   $("#b-f").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 }
-// uma linha por prédio: nome uma vez só e os apartamentos ao lado; tudo numa tela, sem troca
-const SOZINHO = { pre: "Pré-reserva", bloqueado: "Bloqueado", fora: "Sem venda agora", erro: "Sem leitura" };
-function predios(p) {
-  const M = new Map();
-  for (const x of D.itens.filter((x) => x.praca === p).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }))) {
-    const m = /^(.*\S)\s+(\S*\d\S*(?: PCD)?)$/.exec(x.nome), k = m ? m[1] : x.nome; if (!M.has(k)) M.set(k, []); M.get(k).push({ ...x, un: m ? m[2] : "" });
+// planilha única: uma linha por apartamento, tudo numa tela
+const SITU = { pre: "Pré-reserva", bloqueado: "Bloqueado", fora: "Sem venda", erro: "Sem leitura" };
+const CAB = `<div class="ln h"><span>Apartamento</span><span class="p">Pacote</span><span>Quem vendeu</span><span>O que vendeu</span></div>`;
+function linhas() {
+  const L = [];
+  for (const p of PRACAS) {
+    const X = D.itens.filter((x) => x.praca === p).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true })); if (!X.length) continue;
+    const l = X.filter((x) => x.st === "livre").length;
+    L.push({ g: 1, h: `<div class="ln g"><span>${p}<b>${l} ${l === 1 ? "livre" : "livres"}</b></span></div>` });
+    X.forEach((x, i) => {
+      const v = x.valor ?? PACOTE[x.k], venda = x.st === "vendido" || x.st === "pre";
+      L.push({ h: `<div class="ln ${x.st} ${i % 2 ? "par" : ""} ${venda || x.st === "livre" ? "" : "off"}"><span class="a${x.nome.length > 27 ? " x" : ""}">${esc(x.nome)}</span><span class="p">${v ? v.toLocaleString("pt-BR") : ""}</span><span class="q">${esc(venda ? x.quem || x.canal : SITU[x.st] || "")}</span><span class="d">${venda ? dm(x.de) + " a " + dm(x.ate) : ""}</span></div>` });
+    });
   }
-  return [...M];
+  return L;
 }
-function predio([nome, L]) {
-  const v = L.filter((x) => x.st === "livre").map((x) => x.valor), mi = Math.min(...v), ma = Math.max(...v), f = (n) => n.toLocaleString("pt-BR");
-  const preco = !v.length ? "" : mi === ma ? "R$ " + f(mi) : `R$ ${f(mi)} a ${f(ma)}`;
-  if (L.length === 1) { const x = L[0]; return x.st === "livre" ? `<div class="pd"><span class="n">${esc(x.nome)}</span><span></span><span class="r">${preco}</span></div>`
-    : `<div class="pd ${x.st === "vendido" ? "vendido" : "off"}"><span class="n">${esc(x.nome)}</span><span></span><span class="r">${x.st === "vendido" ? `VENDIDO<small>${esc(x.canal)}</small>` : SOZINHO[x.st]}</span></div>`; }
-  return `<div class="pd"><span class="n">${esc(nome)}</span><span class="u">${L.map((x) => `<span class="${x.st}">${esc(x.un)}${x.st === "vendido" ? `<small>${esc(x.canal)}</small>` : ""}</span>`).join("")}</span><span class="r">${preco}</span></div>`;
-}
-// a maior letra em que tudo cabe na tela
-function caber() { const g = $("#gr"); if (!g) return; for (let f = 4.4; f >= 1.6; f -= 0.05) { g.style.setProperty("--f", f.toFixed(2) + "rem"); if (g.scrollWidth <= g.clientWidth + 1) break; } }
+// último valor anunciado antes da venda, para a coluna Pacote não ficar vazia
+let PACOTE = { NJ84I: 1180, CH33J: 2033, GA01I: 3044, EG06J: 1510, CI06J: 3333, FA02I: 2856, XM15I: 3334 }; try { Object.assign(PACOTE, JSON.parse(localStorage.getItem("tv-pacotes") || "{}")); } catch { /* sem armazenamento */ }
 function pintar() {
-  if (!D) return; montar(); const n = (s, L = D.itens) => L.filter((x) => x.st === s).length;
+  if (!D) return; montar(); const n = (s) => D.itens.filter((x) => x.st === s).length;
+  for (const x of D.itens) if (x.st === "livre") PACOTE[x.k] = x.valor; try { localStorage.setItem("tv-pacotes", JSON.stringify(PACOTE)); } catch { /* segue */ }
   $("#c-l").textContent = n("livre"); $("#c-v").textContent = n("vendido");
-  $("#gr").innerHTML = PRACAS.map((p) => { const G = predios(p); return G.length ? `<div class="gr"><span>${p}</span><span>${n("livre", D.itens.filter((x) => x.praca === p))} disponíveis</span></div>` + G.map(predio).join("") : ""; }).join("");
+  const L = linhas(), t = Math.ceil((L.length + 1) / 3), C = [];
+  for (let i = 0; i < 3; i++) { const c = L.splice(0, t); if (i < 2 && c.at(-1)?.g) L.unshift(c.pop()); C.push(c); }
+  $("#gr").innerHTML = C.map((c) => `<div class="li" style="grid-template-rows:repeat(${c.length + 1},var(--h))">${CAB}${c.map((x) => x.h).join("")}</div>`).join("");
+  $("#gr").style.setProperty("--h", $("#gr").clientHeight / (t + 1) + "px");
   const V = D.itens.filter((x) => x.st === "vendido").sort((a, b) => (b.em || "").localeCompare(a.em || ""))[0];
-  $("#ult").innerHTML = V ? `Última venda: ${esc(V.nome)} <b>${esc(V.canal)}</b>${V.em ? " " + hm(V.em) : ""}` : "";
-  status(); caber();
+  $("#ult").innerHTML = V ? `Última venda: ${esc(V.nome)} <b>${esc(V.quem || V.canal)}</b>${V.em ? " " + hm(V.em) : ""}` : "";
+  status();
 }
-addEventListener("resize", caber); document.fonts?.ready.then(caber);
+addEventListener("resize", () => pintar());
 function status() {
   if (!D || !montado) return; $("#hora").textContent = hm(new Date().toISOString());
   const mal = Date.now() - Date.parse(D.at) > 4 * 60000; $("#stat").className = "stat" + (mal ? " mal" : "");
@@ -124,7 +129,7 @@ function status() {
 }
 function comemorar() {
   if (festa || !fila.length) return; festa = true; const x = fila.shift(), e = document.createElement("div"); e.className = "festa"; e.setAttribute("role", "status");
-  e.innerHTML = `<em>Vendido!</em><b>${esc(x.nome)}</b><span>${[x.praca, dm(x.de) + " a " + dm(x.ate), x.canal && "via " + x.canal].filter(Boolean).join(" · ")}</span>`;
+  e.innerHTML = `<em>Vendido!</em><b>${esc(x.nome)}</b><span>${[x.praca, dm(x.de) + " a " + dm(x.ate), x.vendedor ? "por " + x.vendedor : x.canal && "via " + x.canal].filter(Boolean).join(" · ")}</span>`;
   document.body.append(e); setTimeout(() => { e.remove(); festa = false; comemorar(); }, 7000);
 }
 function receber(d) {
