@@ -164,12 +164,16 @@ function receber(d) {
   if (ant) for (const x of d.itens) if (x.st === "vendido" && ant[x.k] !== "vendido") fila.push(x);
   ant = Object.fromEntries(d.itens.map((x) => [x.k, x.st])); D = d; pintar(); comemorar();
 }
+// link do painel: tv.html#codigo abre sem login; o aparelho guarda o código
+let LINK = /^#[a-z0-9]{12}$/.test(location.hash) ? location.hash.slice(1) : "";
+try { if (LINK) localStorage.setItem("tv-link", LINK); else LINK = localStorage.getItem("tv-link") || ""; } catch { /* sem armazenamento */ }
 async function ler() {
   if (lendo) return; lendo = true;
   try {
-    const { data: { session } } = await sb.auth.getSession(); if (!session) return telaLogin();
+    const session = LINK ? null : (await sb.auth.getSession()).data.session; if (!LINK && !session) return telaLogin();
     if (!D) $("#app").innerHTML = `<div class="login"><div><img src="logo.png" alt="Carpediem Homes"><p>Lendo a Stays. Leva uns 15 segundos.</p></div></div>`;
-    const r = await fetch(SUPA + "/functions/v1/painel-reveillon", { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(90000) });
+    const r = await fetch(SUPA + "/functions/v1/painel-reveillon", { method: "POST", headers: { apikey: ANON, Authorization: "Bearer " + (session?.access_token ?? ANON), "Content-Type": "application/json" }, body: JSON.stringify(LINK ? { k: LINK } : {}), signal: AbortSignal.timeout(90000) });
+    if (r.status === 401 && LINK) { LINK = ""; try { localStorage.removeItem("tv-link"); } catch { /* segue */ } }
     if (r.status === 401) return telaLogin("Entre de novo com seu e-mail da Carpediem.");
     if (!r.ok) throw new Error(r.status); receber(await r.json());
   } catch (e) { console.error(e); if (!D) $("#app").innerHTML = `<div class="login"><div><img src="logo.png" alt="Carpediem Homes"><p>Não consegui ler a Stays. Tento de novo em 1 minuto.</p></div></div>`; else status(); }
