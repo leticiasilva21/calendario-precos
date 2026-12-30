@@ -32,7 +32,7 @@ button,input{font:inherit}
 .li{display:grid;min-height:0;border-top:.2rem solid var(--navy);border-left:.1rem solid #AEB6C6;font-stretch:76%;font-size:calc(var(--h)*.8)}
 .ln{display:grid;grid-template-columns:minmax(0,1fr) 6.2rem 10.9rem 10.2rem 6.2rem;min-height:0;line-height:1}
 .ln>span{display:flex;align-items:center;padding:0 .45rem;border-right:.1rem solid #AEB6C6;border-bottom:.1rem solid #AEB6C6;white-space:nowrap;overflow:hidden;min-width:0;font-variant-numeric:tabular-nums}
-.ln .a{font-weight:800;letter-spacing:-.016em}.ln .p{justify-content:flex-end;font-weight:700}.ln .q{font-weight:800;font-size:.89em}
+.ln .a{font-weight:800;letter-spacing:-.016em}.ln .p{justify-content:flex-end;font-weight:700}.ln .cinco{font-size:.84em}.ln .q{font-weight:800;font-size:.89em}
 .ln .d{font-weight:700;font-size:.95em}
 .ln.par>span{background:#F4F6FA}
 .ln.h>span{background:var(--navy);color:#fff;font-weight:800;font-size:.8em;border-right-color:#5D6B8C}
@@ -128,9 +128,9 @@ function linhas() {
     L.push({ g: 1, h: `<div class="ln g"><span>${p}<b>${l} ${l === 1 ? "livre" : "livres"}</b></span></div>` });
     X.forEach((x, i) => {
       const v = x.valor ?? x.pacote ?? PACOTE[x.k], venda = x.st === "vendido" || x.st === "pre";
-      const fim = venda ? `<span class="q">${esc(x.quem || x.canal)}</span><span class="d">${x.de.slice(8)} a ${dm(x.ate)}</span><span class="v">${x.venda ? x.venda.toLocaleString("pt-BR") : ""}</span>`
+      const fim = venda ? `<span class="q">${esc(x.quem || x.canal)}</span><span class="d">${x.de.slice(8)} a ${dm(x.ate)}</span><span class="v${x.venda > 9999 ? " cinco" : ""}">${x.venda ? x.venda.toLocaleString("pt-BR") : ""}</span>`
         : x.st === "livre" ? `<span></span><span></span><span></span>` : `<span class="t">${esc(x.tipo || SITU[x.st])}</span>`;
-      L.push({ h: `<div class="ln ${x.st} ${i % 2 ? "par" : ""} ${venda || x.st === "livre" ? "" : "off"}" ${x.st === "livre" ? "" : `data-k="${esc(x.k)}"`}><span class="a">${esc(x.nome)}</span><span class="p">${v ? v.toLocaleString("pt-BR") : ""}</span>${fim}</div>` });
+      L.push({ h: `<div class="ln ${x.st} ${i % 2 ? "par" : ""} ${venda || x.st === "livre" ? "" : "off"}" ${x.st === "livre" ? "" : `data-k="${esc(x.k)}"`}><span class="a">${esc(x.nome)}</span><span class="p${v > 9999 ? " cinco" : ""}">${v ? v.toLocaleString("pt-BR") : ""}</span>${fim}</div>` });
     });
   }
   return L;
