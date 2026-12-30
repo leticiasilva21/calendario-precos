@@ -24,6 +24,7 @@ button,input{font:inherit}
 .hora{font-size:3.4rem;font-weight:900;font-variant-numeric:tabular-nums}
 .stat{display:flex;align-items:center;gap:.7rem;font-size:1.6rem;color:var(--mute)}.stat i{width:1.2rem;height:1.2rem;border-radius:50%;background:var(--ok);flex:none}
 .stat.mal{color:var(--bad);font-weight:800}.stat.mal i{background:var(--bad)}
+.ctl{display:flex;gap:.8rem}.ctl .falta{background:var(--orange-esc);border-color:var(--orange-esc);color:#fff;font-weight:800}
 .ctl button{border:.1rem solid var(--line);background:#fff;color:var(--navy);border-radius:.9rem;padding:.5rem 1.2rem;font-size:1.6rem;cursor:pointer}
 .ctl button:hover{border-color:var(--orange)}.ctl button:focus-visible{outline:.3rem solid var(--orange)}
 /* planilha: grade igual à da impressão; a cor só entra nas duas últimas colunas */
@@ -65,7 +66,7 @@ html{font-size:10px;-webkit-text-size-adjust:100%}body{overflow:auto}
 .cab img{width:9.4rem;margin:-1rem auto -1rem -.8rem}
 .cab p{font-size:1.3rem;gap:.4rem}.cab p b{font-size:2.5rem}
 .ult{flex:1 1 100%;font-size:1.5rem}.stat{flex:1 1 100%;font-size:1.3rem}.stat i{width:.9rem;height:.9rem}
-.hora,.ctl{display:none}
+.hora,#b-f{display:none}.stat{flex:1 1 auto!important}.ctl button{font-size:1.4rem;padding:.7rem 1.2rem}
 .listas{display:block}.li{display:contents;font-stretch:92%;font-size:1.75rem}
 .ln{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;padding:1.05rem 1.6rem;border-bottom:.1rem solid var(--line);line-height:1.25}
 .ln>span,.ln.par>span{border:0;padding:0;background:none;overflow:visible}.ln>span:empty{display:none}
@@ -103,8 +104,9 @@ function semLink() {
 function montar() {
   if (montado) return; montado = true;
   $("#app").innerHTML = `<div class="tela"><header class="cab"><img src="logo.png" alt="Carpediem Homes">
-    <p><b id="c-l"></b>disponíveis</p><p class="v"><b id="c-v"></b>vendidos</p><div class="ult" id="ult"></div><div class="stat" id="stat"></div><div class="ctl"><button id="b-f">Tela cheia</button></div><div class="hora" id="hora"></div></header>
+    <p><b id="c-l"></b>disponíveis</p><p class="v"><b id="c-v"></b>vendidos</p><div class="ult" id="ult"></div><div class="stat" id="stat"></div><div class="ctl"><button id="b-s" type="button"></button><button id="b-f">Tela cheia</button></div><div class="hora" id="hora"></div></header>
     <div class="listas" id="gr"></div></div>`;
+  $("#b-s").onclick = ligarSom; botaoSom();
   $("#b-f").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 }
 // planilha única: uma linha por apartamento, tudo numa tela
@@ -169,8 +171,28 @@ function status() {
   const mal = Date.now() - Date.parse(D.at) > 4 * 60000; $("#stat").className = "stat" + (mal ? " mal" : "");
   $("#stat").innerHTML = `<i></i>${mal ? "Sem atualizar desde " : "Atualizado às "}${hm(D.at)}`;
 }
+// som de venda: gaveta da caixa registradora, dois sinos e moedas caindo. Feito na hora, sem arquivo
+function caixa(c, t0) {
+  const m = c.createGain(), k = c.createDynamicsCompressor(); m.gain.value = 1.1; m.connect(k); k.connect(c.destination);
+  const nota = (f, t, v, d) => { const o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0 + t); g.gain.exponentialRampToValueAtTime(v, t0 + t + .004); g.gain.exponentialRampToValueAtTime(.0001, t0 + t + d); o.connect(g); g.connect(m); o.start(t0 + t); o.stop(t0 + t + d + .05); };
+  const ruido = (t, v, d, f) => { const n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; const s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; q.type = "bandpass"; q.frequency.value = f; q.Q.value = .8; g.gain.value = v; s.connect(q); q.connect(g); g.connect(m); s.start(t0 + t); };
+  const sino = (f, t, v, d) => [[1, 1], [2.76, .5], [5.4, .22]].forEach(([p, w]) => nota(f * p, t, v * w, d / Math.sqrt(p)));
+  ruido(0, .9, .07, 1800); ruido(.09, .7, .1, 3200);
+  sino(1319, .12, .32, .5); sino(1760, .27, .42, 1.5);
+  [.62, .72, .8, .91, .98, 1.1, 1.24, 1.42].forEach((t, i) => { const f = [3100, 3700, 3350, 4200, 3550, 3950, 3250, 3800][i]; nota(f, t, .26 - i * .018, .26); nota(f * 1.52, t, .12, .15); ruido(t, .1, .02, 6000); });
+}
+// o navegador só libera som depois de um clique na página
+let som = null;
+const somLigado = () => som?.state === "running";
+function botaoSom() { const b = $("#b-s"); if (!b) return; const l = somLigado(); b.textContent = l ? "Som ligado" : "Ligar som"; b.className = l ? "" : "falta"; b.setAttribute("aria-pressed", l); }
+async function ligarSom() {
+  if (somLigado()) { await som.suspend(); return botaoSom(); }
+  som ??= new (window.AudioContext || window.webkitAudioContext)(); som.onstatechange = botaoSom;
+  await som.resume(); caixa(som, som.currentTime + .05); botaoSom(); // toca uma vez, para conferir o volume
+}
+function tocar() { if (somLigado()) caixa(som, som.currentTime + .05); }
 function comemorar() {
-  if (festa || !fila.length) return; festa = true; const x = fila.shift(), e = document.createElement("div"); e.className = "festa"; e.setAttribute("role", "status");
+  if (festa || !fila.length) return; festa = true; tocar(); const x = fila.shift(), e = document.createElement("div"); e.className = "festa"; e.setAttribute("role", "status");
   e.innerHTML = `<em>Vendido!</em><b>${esc(x.nome)}</b><span>${[x.praca, dm(x.de) + " a " + dm(x.ate), x.vendedor ? "por " + x.vendedor : x.canal && "via " + x.canal].filter(Boolean).join(" · ")}</span>`;
   document.body.append(e); setTimeout(() => { e.remove(); festa = false; comemorar(); }, 7000);
 }
